@@ -5,7 +5,7 @@ export class AuditLog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Null para acciones del sistema (seed). */
+  /** Null for system actions (seed). */
   @Column({ name: 'actor_id', type: 'uuid', nullable: true })
   actorId: string | null;
 

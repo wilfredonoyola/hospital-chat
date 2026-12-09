@@ -1,14 +1,14 @@
 import { testDatabaseUrlForWorker } from './test-database';
 
-// Entorno fijo para las e2e: no lee .env, así el resultado es el mismo en
-// cualquier máquina y en el CI, y nunca apunta a la base de desarrollo.
+// Fixed environment for e2e: does not read .env, so the result is the same on
+// any machine and in CI, and it never points to the development database.
 process.env.NODE_ENV = 'test';
-// Cada worker de Jest tiene su propia base (ver global-setup.ts).
+// Each Jest worker has its own database (see global-setup.ts).
 process.env.DATABASE_URL = testDatabaseUrlForWorker(process.env.JEST_WORKER_ID ?? 1);
-process.env.JWT_SECRET = 'e2e-secret-que-solo-existe-en-las-pruebas-0123456789';
+process.env.JWT_SECRET = 'e2e-secret-that-only-exists-in-the-tests-0123456789';
 process.env.CORS_ORIGINS = 'http://localhost:3000';
-// Las pruebas verifican comportamiento, no logs; LOG_LEVEL=debug al diagnosticar una e2e.
+// Tests verify behavior, not logs; use LOG_LEVEL=debug when diagnosing an e2e.
 process.env.LOG_LEVEL ??= 'silent';
-// Alto para que las pruebas no choquen con el rate limit; la prueba del
-// rate limit levanta su propia app con un límite bajo.
+// High so tests do not hit the rate limit; the rate limit test boots its
+// own app with a low limit.
 process.env.LOGIN_RATE_LIMIT_PER_MINUTE ??= '1000';

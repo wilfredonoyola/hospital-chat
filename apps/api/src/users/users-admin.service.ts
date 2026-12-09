@@ -12,8 +12,8 @@ import { CreateUserDto, UpdateUserDto } from './users-admin.dto';
 const ENTITY = 'user';
 
 /**
- * Gestión del personal por un admin. Los administradores no se gestionan por
- * API (se crean desde variables de entorno), así que aquí un admin "no existe".
+ * Staff management by an admin. Administrators are not managed through the
+ * API (they are created from environment variables), so here an admin "does not exist".
  */
 @Injectable()
 export class UsersAdminService {
@@ -34,13 +34,13 @@ export class UsersAdminService {
   }
 
   async create(dto: CreateUserDto, actor: Actor): Promise<UserResponse> {
-    // argon2 tarda decenas de ms: se calcula fuera de la transacción para no
-    // tenerla abierta (con sus locks) mientras tanto.
+    // argon2 takes tens of ms: it is computed outside the transaction so it is
+    // not held open (with its locks) in the meantime.
     const pinHash = await this.hasher.hash(dto.pin);
 
     return this.dataSource.transaction(async (manager) => {
-      // El UNIQUE de staff_code y la FK de áreas los valida la base; si fallan,
-      // DatabaseExceptionFilter responde 409 o 400 y la transacción se revierte.
+      // The staff_code UNIQUE and the departments FK are validated by the database; if they
+      // fail, DatabaseExceptionFilter responds 409 or 400 and the transaction rolls back.
       const user = await manager.save(
         manager.create(User, {
           fullName: dto.fullName,
@@ -98,7 +98,7 @@ export class UsersAdminService {
 
       await manager.save(user);
       if (changes.isActive && dto.isActive === false) {
-        // Desactivar corta el acceso ya, no cuando venza el token.
+        // Deactivating cuts access now, not when the token expires.
         await manager.increment(User, { id: userId }, 'tokenVersion', 1);
       }
 
@@ -113,7 +113,7 @@ export class UsersAdminService {
     });
   }
 
-  /** Nuevo PIN: desbloquea la cuenta y cierra todas sus sesiones. */
+  /** New PIN: unlocks the account and closes all its sessions. */
   async resetPin(userId: string, pin: string, actor: Actor): Promise<void> {
     const pinHash = await this.hasher.hash(pin);
 
@@ -131,10 +131,10 @@ export class UsersAdminService {
         .execute();
 
       if (result.affected === 0) {
-        throw new NotFoundException('Usuario no encontrado');
+        throw new NotFoundException('User not found');
       }
 
-      // Nunca se audita el PIN, ni siquiera su hash.
+      // The PIN is never audited, not even its hash.
       await this.audit.record(manager, actor, {
         action: 'user.pin_reset',
         entityType: ENTITY,
@@ -149,7 +149,7 @@ export class UsersAdminService {
       relations: { departments: true },
     });
     if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
+      throw new NotFoundException('User not found');
     }
     return user;
   }

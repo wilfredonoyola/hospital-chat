@@ -4,8 +4,8 @@ import { SessionGuard } from '@/features/auth/SessionGuard';
 import { ChatScreen } from '@/features/chat/ChatScreen';
 
 /**
- * La capa app/ es la única que compone features entre sí: el chat queda
- * protegido por el guard de auth sin que una feature importe a la otra.
+ * The app/ layer is the only one that composes features together: the chat is
+ * protected by the auth guard without one feature importing the other.
  */
 export function ProtectedChat() {
   return (

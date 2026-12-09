@@ -12,8 +12,8 @@ export class HealthController {
   ) {}
 
   /**
-   * Lo usa el balanceador / App Service para saber si la instancia puede
-   * recibir tráfico. Público: el balanceador no tiene token. No expone datos.
+   * Used by the load balancer / App Service to know whether the instance can
+   * receive traffic. Public: the load balancer has no token. Exposes no data.
    */
   @Public()
   @Get()

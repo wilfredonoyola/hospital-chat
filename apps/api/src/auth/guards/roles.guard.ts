@@ -6,8 +6,8 @@ import { AuthUser } from '../auth-user';
 import { ROLES_KEY } from '../decorators';
 
 /**
- * Autorización por rol. Corre después de JwtAuthGuard: primero se sabe quién
- * es (401 si no se sabe), después qué puede hacer (403 si no puede).
+ * Role-based authorization. Runs after JwtAuthGuard: first we know who the
+ * user is (401 if unknown), then what they can do (403 if they cannot).
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -28,7 +28,7 @@ export class RolesGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     if (!user || !required.includes(user.role)) {
-      throw new ForbiddenException('No tienes permiso para esta acción');
+      throw new ForbiddenException('You do not have permission for this action');
     }
     return true;
   }

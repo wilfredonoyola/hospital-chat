@@ -3,8 +3,8 @@ import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-va
 import { MESSAGE_PRIORITIES, MessagePriority } from './message.entity';
 
 /**
- * El DTO valida la forma (tipo, campos permitidos, tamaño máximo para no
- * procesar textos gigantes). Las reglas de negocio están en message-rules.ts.
+ * The DTO validates the shape (type, allowed fields, max size so huge texts
+ * are not processed). Business rules live in message-rules.ts.
  */
 export class SendMessageDto {
   @IsString()
@@ -24,7 +24,7 @@ export class ListMessagesQueryDto {
   @Max(100)
   limit: number = 50;
 
-  /** Cursor de la respuesta anterior (`nextCursor`) para pedir mensajes más antiguos. */
+  /** Cursor from the previous response (`nextCursor`) to request older messages. */
   @IsOptional()
   @IsString()
   @MaxLength(200)

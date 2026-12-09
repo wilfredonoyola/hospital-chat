@@ -23,19 +23,19 @@ describe('RolesGuard', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(roles);
   }
 
-  it('deja pasar cuando el endpoint no exige rol', () => {
+  it('allows when the endpoint requires no role', () => {
     requireRoles(undefined);
 
     expect(guard.canActivate(contextFor({ id: 'u', role: Role.STAFF }))).toBe(true);
   });
 
-  it('deja pasar cuando el rol del usuario está entre los exigidos', () => {
+  it('allows when the user role is among the required ones', () => {
     requireRoles([Role.ADMIN, Role.SUPERVISOR]);
 
     expect(guard.canActivate(contextFor({ id: 'u', role: Role.SUPERVISOR }))).toBe(true);
   });
 
-  it('responde 403 cuando el rol no alcanza', () => {
+  it('responds 403 when the role is not enough', () => {
     requireRoles([Role.ADMIN]);
 
     expect(() => guard.canActivate(contextFor({ id: 'u', role: Role.STAFF }))).toThrow(
@@ -43,13 +43,13 @@ describe('RolesGuard', () => {
     );
   });
 
-  it('no aplica a eventos de WebSocket: el socket se autentica en su propio middleware', () => {
+  it('does not apply to WebSocket events: the socket authenticates in its own middleware', () => {
     requireRoles([Role.ADMIN]);
 
     expect(guard.canActivate(contextFor(undefined, 'ws'))).toBe(true);
   });
 
-  it('responde 403 si por error llega sin usuario: nunca abre por defecto', () => {
+  it('responds 403 if it arrives without a user by mistake: never open by default', () => {
     requireRoles([Role.ADMIN]);
 
     expect(() => guard.canActivate(contextFor(undefined))).toThrow(ForbiddenException);

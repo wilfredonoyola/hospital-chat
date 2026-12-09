@@ -18,7 +18,7 @@ interface MessageRow {
   author_id: string;
   author_name: string;
   author_role: Role;
-  /** created_at como texto de Postgres: conserva los microsegundos para el cursor. */
+  /** created_at as Postgres text: keeps the microseconds for the cursor. */
   created_at_exact: string;
 }
 
@@ -37,15 +37,15 @@ export class MessagesService {
   ) {}
 
   /**
-   * Devuelve el mismo MessageView que la lectura y que el evento del socket:
-   * el cliente pinta igual un mensaje venga de donde venga.
+   * Returns the same MessageView as the read and the socket event:
+   * the client renders a message the same way wherever it comes from.
    */
   async send(
     author: AuthUser,
     departmentId: string,
     input: { body: string; priority?: MessagePriority },
   ): Promise<MessageView> {
-    // R1 antes que nada: quien no pertenece al área no sabe ni si su mensaje era válido.
+    // R1 first: someone outside the department does not even learn whether their message was valid.
     await this.ensureMember(author.id, departmentId);
 
     const { body, priority } = validateNewMessage({
@@ -57,10 +57,10 @@ export class MessagesService {
     const saved = await this.messages.save(
       this.messages.create({
         departmentId,
-        authorId: author.id, // siempre del token, nunca del body
+        authorId: author.id, // always from the token, never from the body
         body,
         priority,
-        createdAt: this.clock.now(), // R4: la fecha la pone el servidor
+        createdAt: this.clock.now(), // R4: the server sets the timestamp
       }),
     );
 
@@ -69,11 +69,11 @@ export class MessagesService {
   }
 
   /**
-   * Una página del canal, del más reciente al más antiguo, con el autor en la
-   * misma consulta (sin N+1). Sin `before`, la página más reciente; con
-   * `before`, la anterior a ese cursor. Usa el índice
-   * messages(department_id, created_at DESC, id DESC): lee solo las filas de
-   * la página, sin importar qué tan atrás esté.
+   * One channel page, newest to oldest, with the author in the same query
+   * (no N+1). Without `before`, the newest page; with `before`, the page
+   * before that cursor. Uses the index
+   * messages(department_id, created_at DESC, id DESC): it reads only the page
+   * rows, no matter how far back it is.
    */
   async page(
     readerId: string,
@@ -84,7 +84,7 @@ export class MessagesService {
     const cursor = before ? decodeCursor(before) : null;
     await this.ensureMember(readerId, departmentId);
 
-    // Se pide uno de más para saber si hay página anterior sin otra consulta.
+    // Fetch one extra to know whether there is an older page without another query.
     const rows = cursor
       ? await this.dataSource.query<MessageRow[]>(
           `${SELECT_VIEW}
@@ -113,8 +113,9 @@ export class MessagesService {
   }
 
   /**
-   * R1: solo quien pertenece a un área activa lee, escribe o se une a su sala
-   * de socket. Mismo error si el área no existe, está inactiva o es ajena.
+   * R1: only members of an active department can read, write or join its
+   * socket room. Same error if the department does not exist, is inactive or
+   * belongs to others.
    */
   async ensureMember(userId: string, departmentId: string): Promise<void> {
     const rows = await this.dataSource.query<unknown[]>(
@@ -125,7 +126,7 @@ export class MessagesService {
       [userId, departmentId],
     );
     if (rows.length === 0) {
-      throw new ForbiddenException('No tienes acceso a esta área');
+      throw new ForbiddenException('You do not have access to this department');
     }
   }
 

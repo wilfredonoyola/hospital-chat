@@ -6,11 +6,11 @@ import { IS_PUBLIC_KEY } from '../decorators';
 import { SessionService } from '../session.service';
 
 /**
- * Guard global de autenticación. Sin Passport: para un JWT propio son unas
- * pocas líneas y se ve exactamente qué se valida (ver ADR 0003).
+ * Global authentication guard. No Passport: for a custom JWT it is a few
+ * lines and you can see exactly what is validated (see ADR 0003).
  *
- * La validación vive en SessionService (firma, usuario activo y versión de
- * sesión) y es la misma que usa el socket del chat.
+ * Validation lives in SessionService (signature, active user and session
+ * version) and is the same one used by the chat socket.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -20,8 +20,8 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // Los APP_GUARD también corren en eventos de WebSocket. El socket del chat
-    // se autentica una vez, en el middleware de conexión de ChatGateway.
+    // APP_GUARDs also run on WebSocket events. The chat socket authenticates
+    // once, in ChatGateway's connection middleware.
     if (context.getType() !== 'http') {
       return true;
     }
@@ -37,7 +37,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     const token = this.extractBearerToken(request);
     if (!token) {
-      throw new UnauthorizedException('Falta el token de acceso');
+      throw new UnauthorizedException('Missing access token');
     }
 
     request.user = (await this.sessions.authenticate(token)).user;

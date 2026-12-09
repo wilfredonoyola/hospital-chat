@@ -3,14 +3,13 @@ import { MESSAGE_PRIORITIES, MessagePriority } from './messages/message.entity';
 import { Role } from './users/role';
 
 /**
- * Prueba de contrato entre la API y los clientes. La mayor parte se verifica
- * al compilar: los controllers devuelven los tipos de packages/shared, así que
- * un cambio incompatible rompe el build de la API o de la web.
+ * Contract test between the API and its clients. Most of it is checked at
+ * compile time: controllers return the packages/shared types, so an
+ * incompatible change breaks the API or web build.
  *
- * Aquí se cubre lo que el compilador no ve solo: que los valores que la API
- * usa en tiempo de ejecución (roles, prioridades) sean exactamente los del
- * contrato, en las dos direcciones. Si la API agrega un rol que los clientes
- * no conocen, falla el typecheck.
+ * This covers what the compiler cannot see on its own: that the values the
+ * API uses at runtime (roles, priorities) are exactly the contract's, in both
+ * directions. If the API adds a role the clients do not know, typecheck fails.
  */
 type Equals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -18,8 +17,8 @@ type Equals<A, B> =
 const roleMatches: Equals<Role, Contract.Role> = true;
 const priorityMatches: Equals<MessagePriority, Contract.MessagePriority> = true;
 
-describe('contrato API ↔ clientes (packages/shared)', () => {
-  it('roles y prioridades de la API son exactamente los del contrato', () => {
+describe('API ↔ clients contract (packages/shared)', () => {
+  it('API roles and priorities are exactly the contract ones', () => {
     expect(roleMatches && priorityMatches).toBe(true);
     expect([...Object.values(Role)].sort()).toEqual(['ADMIN', 'STAFF', 'SUPERVISOR']);
     expect([...MESSAGE_PRIORITIES].sort()).toEqual(['NORMAL', 'URGENT']);

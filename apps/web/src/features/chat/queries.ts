@@ -34,8 +34,8 @@ export function useProfile() {
 }
 
 /**
- * Canal paginado por cursor: la primera página son los más recientes y
- * fetchNextPage trae los anteriores (`before`). Ver docs/rendimiento/.
+ * Cursor-paginated channel: the first page holds the newest messages and
+ * fetchNextPage loads older ones (`before`). See docs/performance/.
  */
 export function useMessages(departmentId: string) {
   return useInfiniteQuery<
@@ -56,9 +56,9 @@ export function useMessages(departmentId: string) {
 }
 
 /**
- * Envío con actualización optimista: el mensaje aparece al instante como
- * "enviando" y se reemplaza por el confirmado. Si falla, se quita y el
- * componente recupera el texto para no perderlo.
+ * Send with an optimistic update: the message appears instantly as
+ * "sending" and is replaced by the confirmed one. If it fails, it is removed
+ * and the component restores the text so it is not lost.
  */
 export function useSendMessage(departmentId: string) {
   const queryClient = useQueryClient();
@@ -72,7 +72,7 @@ export function useSendMessage(departmentId: string) {
         body: JSON.stringify(request),
       }),
     onMutate: async (request) => {
-      // Cancela lecturas en curso para que no pisen el optimista.
+      // Cancel in-flight reads so they do not overwrite the optimistic message.
       await queryClient.cancelQueries({ queryKey: key });
       const tempId = `temp-${crypto.randomUUID()}`;
       const optimistic: ChatMessage = {

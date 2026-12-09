@@ -12,7 +12,7 @@ function renderGuarded(queryClient = new QueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>
       <SessionGuard>
-        <p>contenido protegido</p>
+        <p>protected content</p>
       </SessionGuard>
     </QueryClientProvider>,
   );
@@ -34,22 +34,22 @@ describe('SessionGuard', () => {
     useSession.getState().signOut();
   });
 
-  it('con sesión válida muestra el contenido', () => {
+  it('with a valid session it shows the content', () => {
     signIn();
     renderGuarded();
 
-    expect(screen.getByText('contenido protegido')).toBeInTheDocument();
+    expect(screen.getByText('protected content')).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('sin sesión no muestra nada y manda al login', () => {
+  it('without a session it shows nothing and redirects to login', () => {
     renderGuarded();
 
-    expect(screen.queryByText('contenido protegido')).not.toBeInTheDocument();
+    expect(screen.queryByText('protected content')).not.toBeInTheDocument();
     expect(replace).toHaveBeenCalledWith('/login');
   });
 
-  it('con la sesión vencida la cierra, vacía la caché de datos y manda al login', () => {
+  it('with an expired session it signs out, clears the data cache and redirects to login', () => {
     signIn(-1);
     const queryClient = new QueryClient();
     queryClient.setQueryData(['profile'], { fullName: 'Ana Martínez' });
@@ -61,7 +61,7 @@ describe('SessionGuard', () => {
     expect(replace).toHaveBeenCalledWith('/login');
   });
 
-  it('si la sesión se cierra mientras está en pantalla (logout, 401), sale del contenido', () => {
+  it('if the session ends while on screen (logout, 401), it leaves the content', () => {
     signIn();
     const { rerender } = renderGuarded();
 
@@ -69,16 +69,16 @@ describe('SessionGuard', () => {
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <SessionGuard>
-          <p>contenido protegido</p>
+          <p>protected content</p>
         </SessionGuard>
       </QueryClientProvider>,
     );
 
-    expect(screen.queryByText('contenido protegido')).not.toBeInTheDocument();
+    expect(screen.queryByText('protected content')).not.toBeInTheDocument();
     expect(replace).toHaveBeenCalledWith('/login');
   });
 
-  it('cierra la sesión tras el tiempo sin actividad', () => {
+  it('signs out after the inactivity period', () => {
     vi.useFakeTimers();
     signIn();
     renderGuarded();

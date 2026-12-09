@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   checks:
-    name: Lint, tipos y pruebas
+    name: Lint, types and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,23 +27,23 @@ jobs:
 
       - run: npm ci
 
-      - name: Formato
+      - name: Format
         run: npm run format:check
 
       - name: Lint
         run: npm run lint
 
-      - name: Tipos
+      - name: Types
         run: npm run typecheck
 
-      - name: Pruebas unitarias
+      - name: Unit tests
         run: npm test
 
       - name: Build
         run: npm run build
 
   e2e:
-    name: Pruebas e2e (Postgres)
+    name: E2E tests (Postgres)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -72,6 +72,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Pruebas e2e (2 workers, una base por worker) con cobertura
-        # Directo al workspace: a través del script raíz, npm se queda con --coverage y no llega a Jest.
+      - name: E2E tests (2 workers, one database per worker) with coverage
+        # Straight to the workspace: through the root script, npm swallows --coverage and it never reaches Jest.
         run: npm run test:e2e -w @hospital-chat/api -- --coverage --coverageReporters=text-summary

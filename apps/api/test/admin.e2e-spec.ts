@@ -8,9 +8,9 @@ import {
   TestContext,
 } from './helpers';
 
-const ADMIN = { email: 'admin@hospital.test', password: 'contrasena-de-prueba-larga' };
+const ADMIN = { email: 'admin@hospital.test', password: 'long-test-password' };
 
-describe('Administración (e2e)', () => {
+describe('Administration (e2e)', () => {
   let ctx: TestContext;
   let adminId: string;
   let adminToken: string;
@@ -33,8 +33,8 @@ describe('Administración (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(ctx.db);
-    emergenciasId = await createDepartment(ctx.db, 'Emergencias');
-    uciId = await createDepartment(ctx.db, 'UCI');
+    emergenciasId = await createDepartment(ctx.db, 'Emergency');
+    uciId = await createDepartment(ctx.db, 'ICU');
     adminId = await createAdmin(ctx.db, ADMIN.email, ADMIN.password);
     adminToken = await loginAdmin(ctx, ADMIN.email, ADMIN.password);
   });
@@ -43,8 +43,8 @@ describe('Administración (e2e)', () => {
     await ctx.app.close();
   });
 
-  describe('personal', () => {
-    it('crea a una persona con sus áreas y puede entrar con su PIN', async () => {
+  describe('staff', () => {
+    it('creates a person with their departments who can sign in with their PIN', async () => {
       const response = await ctx
         .http()
         .post('/admin/users')
@@ -58,15 +58,15 @@ describe('Administración (e2e)', () => {
         staffCode: 'ENF001',
         isActive: true,
         departments: [
-          { id: emergenciasId, name: 'Emergencias' },
-          { id: uciId, name: 'UCI' },
+          { id: emergenciasId, name: 'Emergency' },
+          { id: uciId, name: 'ICU' },
         ],
       });
       expect(JSON.stringify(response.body)).not.toMatch(/pin|hash/i);
       await loginStaff(ctx, 'ENF001', '2580');
     });
 
-    it('criterio 7: no se puede crear un ADMIN por API', async () => {
+    it('criterion 7: an ADMIN cannot be created through the API', async () => {
       const response = await ctx
         .http()
         .post('/admin/users')
@@ -74,10 +74,10 @@ describe('Administración (e2e)', () => {
         .send(newStaff({ role: 'ADMIN' }))
         .expect(400);
 
-      expect(JSON.stringify(response.body)).toMatch(/SUPERVISOR o STAFF/);
+      expect(JSON.stringify(response.body)).toMatch(/SUPERVISOR or STAFF/);
     });
 
-    it('criterio 7: rechaza campos que no están en el DTO (mass assignment)', async () => {
+    it('criterion 7: rejects fields not in the DTO (mass assignment)', async () => {
       await ctx
         .http()
         .post('/admin/users')
@@ -88,28 +88,28 @@ describe('Administración (e2e)', () => {
         .http()
         .post('/admin/users')
         .set(asAdmin())
-        .send(newStaff({ email: 'colado@hospital.test' }))
+        .send(newStaff({ email: 'intruder@hospital.test' }))
         .expect(400);
     });
 
-    it.each(['1234', '0000', '12'])('rechaza el PIN débil %s', async (pin) => {
+    it.each(['1234', '0000', '12'])('rejects the weak PIN %s', async (pin) => {
       await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff({ pin })).expect(400);
     });
 
-    it('criterio 8: código duplicado responde 409', async () => {
+    it('criterion 8: duplicate code responds 409', async () => {
       await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff()).expect(201);
 
       const response = await ctx
         .http()
         .post('/admin/users')
         .set(asAdmin())
-        .send(newStaff({ fullName: 'Otra persona', staffCode: 'ENF001' }))
+        .send(newStaff({ fullName: 'Another person', staffCode: 'ENF001' }))
         .expect(409);
 
-      expect(response.body).toMatchObject({ message: 'Ya existe una persona con ese código' });
+      expect(response.body).toMatchObject({ message: 'A person with that code already exists' });
     });
 
-    it('criterio 8: área inexistente responde 400 y no deja nada a medias', async () => {
+    it('criterion 8: nonexistent department responds 400 and leaves nothing half-done', async () => {
       const response = await ctx
         .http()
         .post('/admin/users')
@@ -117,8 +117,10 @@ describe('Administración (e2e)', () => {
         .send(newStaff({ departmentIds: ['00000000-0000-4000-8000-000000000000'] }))
         .expect(400);
 
-      expect(response.body).toMatchObject({ message: 'Alguna de las áreas indicadas no existe' });
-      // La transacción se revirtió: ni usuario ni auditoría.
+      expect(response.body).toMatchObject({
+        message: 'One of the given departments does not exist',
+      });
+      // The transaction rolled back: no user and no audit entry.
       const [{ users, logs }] = await ctx.db.query<Array<{ users: number; logs: number }>>(
         `SELECT (SELECT count(*)::int FROM users WHERE role <> 'ADMIN') AS users,
                 (SELECT count(*)::int FROM audit_logs) AS logs`,
@@ -126,7 +128,7 @@ describe('Administración (e2e)', () => {
       expect({ users, logs }).toEqual({ users: 0, logs: 0 });
     });
 
-    it('criterio 6: desactivar a alguien corta su sesión al instante', async () => {
+    it('criterion 6: deactivating someone cuts their session instantly', async () => {
       const { body } = await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
       const staffToken = await loginStaff(ctx, 'ENF001', '2580');
 
@@ -140,7 +142,7 @@ describe('Administración (e2e)', () => {
       await ctx.http().get('/auth/me').set('Authorization', `Bearer ${staffToken}`).expect(401);
     });
 
-    it('criterio 6: resetear el PIN desbloquea la cuenta y cierra sus sesiones', async () => {
+    it('criterion 6: resetting the PIN unlocks the account and closes its sessions', async () => {
       const { body } = await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
       const userId = (body as { id: string }).id;
       const staffToken = await loginStaff(ctx, 'ENF001', '2580');
@@ -161,7 +163,7 @@ describe('Administración (e2e)', () => {
       await loginStaff(ctx, 'ENF001', '7391');
     });
 
-    it('cambia el rol y reemplaza las áreas', async () => {
+    it('changes the role and replaces the departments', async () => {
       const { body } = await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
 
       const response = await ctx
@@ -173,11 +175,11 @@ describe('Administración (e2e)', () => {
 
       expect(response.body).toMatchObject({
         role: 'SUPERVISOR',
-        departments: [{ id: uciId, name: 'UCI' }],
+        departments: [{ id: uciId, name: 'ICU' }],
       });
     });
 
-    it('no permite gestionar a un administrador por API', async () => {
+    it('does not allow managing an administrator through the API', async () => {
       await ctx
         .http()
         .patch(`/admin/users/${adminId}`)
@@ -192,11 +194,11 @@ describe('Administración (e2e)', () => {
         .expect(404);
     });
 
-    it('un id mal formado responde 400, no 500', async () => {
-      await ctx.http().patch('/admin/users/no-es-un-uuid').set(asAdmin()).send({}).expect(400);
+    it('a malformed id responds 400, not 500', async () => {
+      await ctx.http().patch('/admin/users/not-a-uuid').set(asAdmin()).send({}).expect(400);
     });
 
-    it('la lista no incluye administradores ni hashes', async () => {
+    it('the list includes no administrators or hashes', async () => {
       await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
 
       const response = await ctx.http().get('/admin/users').set(asAdmin()).expect(200);
@@ -206,40 +208,42 @@ describe('Administración (e2e)', () => {
     });
   });
 
-  describe('áreas', () => {
-    it('crea, renombra y desactiva un área', async () => {
+  describe('departments', () => {
+    it('creates, renames and deactivates a department', async () => {
       const created = await ctx
         .http()
         .post('/admin/departments')
         .set(asAdmin())
-        .send({ name: '  Farmacia  ', description: 'Medicamentos' })
+        .send({ name: '  Pharmacy  ', description: 'Medications' })
         .expect(201);
       const id = (created.body as { id: string }).id;
-      expect(created.body).toMatchObject({ name: 'Farmacia', isActive: true });
+      expect(created.body).toMatchObject({ name: 'Pharmacy', isActive: true });
 
       const updated = await ctx
         .http()
         .patch(`/admin/departments/${id}`)
         .set(asAdmin())
-        .send({ name: 'Farmacia central', isActive: false })
+        .send({ name: 'Central pharmacy', isActive: false })
         .expect(200);
-      expect(updated.body).toMatchObject({ name: 'Farmacia central', isActive: false });
+      expect(updated.body).toMatchObject({ name: 'Central pharmacy', isActive: false });
     });
 
-    it('criterio 8: nombre duplicado sin importar mayúsculas responde 409', async () => {
+    it('criterion 8: case-insensitive duplicate name responds 409', async () => {
       const response = await ctx
         .http()
         .post('/admin/departments')
         .set(asAdmin())
-        .send({ name: 'emergencias' })
+        .send({ name: 'emergency' })
         .expect(409);
 
-      expect(response.body).toMatchObject({ message: 'Ya existe un área con ese nombre' });
+      expect(response.body).toMatchObject({
+        message: 'A department with that name already exists',
+      });
     });
   });
 
-  describe('auditoría', () => {
-    it('criterio 11: registra cada acción con actor e IP, sin el PIN', async () => {
+  describe('audit', () => {
+    it('criterion 11: records each action with actor and IP, without the PIN', async () => {
       const { body } = await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
       const userId = (body as { id: string }).id;
       await ctx
@@ -265,7 +269,7 @@ describe('Administración (e2e)', () => {
       expect(JSON.stringify(logs)).not.toMatch(/2580|7391|argon2/);
     });
 
-    it('un cambio sin diferencias no ensucia la auditoría', async () => {
+    it('a change with no differences does not pollute the audit log', async () => {
       const { body } = await ctx.http().post('/admin/users').set(asAdmin()).send(newStaff());
 
       await ctx

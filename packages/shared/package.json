@@ -2,7 +2,7 @@
   "name": "@hospital-chat/shared",
   "version": "0.1.0",
   "private": true,
-  "description": "Contrato entre la API y los clientes: tipos de lo que viaja por HTTP y Socket.IO.",
+  "description": "Contract between the API and its clients: types of what travels over HTTP and Socket.IO.",
   "types": "./index.d.ts",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

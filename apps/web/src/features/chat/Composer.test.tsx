@@ -6,57 +6,61 @@ import { Composer } from './Composer';
 describe('Composer', () => {
   beforeEach(() => useChatStore.getState().reset());
 
-  it('solo el supervisor ve la opción de urgente', () => {
+  it('only the supervisor sees the urgent option', () => {
     const { rerender } = render(
-      <Composer departmentId="emergencias" role="STAFF" onSend={vi.fn()} />,
+      <Composer departmentId="emergency" role="STAFF" onSend={vi.fn()} />,
     );
-    expect(screen.queryByLabelText('Urgente')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Urgent')).not.toBeInTheDocument();
 
-    rerender(<Composer departmentId="emergencias" role="SUPERVISOR" onSend={vi.fn()} />);
-    expect(screen.getByLabelText('Urgente')).toBeInTheDocument();
+    rerender(<Composer departmentId="emergency" role="SUPERVISOR" onSend={vi.fn()} />);
+    expect(screen.getByLabelText('Urgent')).toBeInTheDocument();
   });
 
-  it('envía con Enter, con la prioridad elegida, y limpia el campo', async () => {
+  it('sends on Enter with the chosen priority and clears the field', async () => {
     const onSend = vi.fn().mockResolvedValue(undefined);
-    render(<Composer departmentId="emergencias" role="SUPERVISOR" onSend={onSend} />);
+    render(<Composer departmentId="emergency" role="SUPERVISOR" onSend={onSend} />);
 
-    await userEvent.click(screen.getByLabelText('Urgente'));
-    await userEvent.type(screen.getByLabelText('Mensaje'), 'Código azul{Enter}');
+    await userEvent.click(screen.getByLabelText('Urgent'));
+    await userEvent.type(screen.getByLabelText('Message'), 'Code blue{Enter}');
 
-    expect(onSend).toHaveBeenCalledWith({ body: 'Código azul', priority: 'URGENT' });
-    expect(screen.getByLabelText('Mensaje')).toHaveValue('');
+    expect(onSend).toHaveBeenCalledWith({ body: 'Code blue', priority: 'URGENT' });
+    expect(screen.getByLabelText('Message')).toHaveValue('');
   });
 
-  it('no envía un mensaje vacío', async () => {
+  it('does not send an empty message', async () => {
     const onSend = vi.fn();
-    render(<Composer departmentId="emergencias" role="STAFF" onSend={onSend} />);
+    render(<Composer departmentId="emergency" role="STAFF" onSend={onSend} />);
 
-    await userEvent.type(screen.getByLabelText('Mensaje'), '   {Enter}');
+    await userEvent.type(screen.getByLabelText('Message'), '   {Enter}');
 
     expect(onSend).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 
-  it('conserva el borrador de cada área al cambiar de área', async () => {
+  it('keeps each department draft when switching departments', async () => {
     const { rerender } = render(
-      <Composer departmentId="emergencias" role="STAFF" onSend={vi.fn()} />,
+      <Composer departmentId="emergency" role="STAFF" onSend={vi.fn()} />,
     );
-    await userEvent.type(screen.getByLabelText('Mensaje'), 'pendiente para emergencias');
+    await userEvent.type(screen.getByLabelText('Message'), 'pending for emergency');
 
-    rerender(<Composer departmentId="uci" role="STAFF" onSend={vi.fn()} />);
-    expect(screen.getByLabelText('Mensaje')).toHaveValue('');
+    rerender(<Composer departmentId="icu" role="STAFF" onSend={vi.fn()} />);
+    expect(screen.getByLabelText('Message')).toHaveValue('');
 
-    rerender(<Composer departmentId="emergencias" role="STAFF" onSend={vi.fn()} />);
-    expect(screen.getByLabelText('Mensaje')).toHaveValue('pendiente para emergencias');
+    rerender(<Composer departmentId="emergency" role="STAFF" onSend={vi.fn()} />);
+    expect(screen.getByLabelText('Message')).toHaveValue('pending for emergency');
   });
 
-  it('si el envío falla, muestra el error y devuelve el texto', async () => {
-    const onSend = vi.fn().mockRejectedValue(new Error('No tienes acceso a esta área'));
-    render(<Composer departmentId="emergencias" role="STAFF" onSend={onSend} />);
+  it('if sending fails, it shows the error and restores the text', async () => {
+    const onSend = vi
+      .fn()
+      .mockRejectedValue(new Error('You do not have access to this department'));
+    render(<Composer departmentId="emergency" role="STAFF" onSend={onSend} />);
 
-    await userEvent.type(screen.getByLabelText('Mensaje'), 'hola{Enter}');
+    await userEvent.type(screen.getByLabelText('Message'), 'hello{Enter}');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No tienes acceso a esta área');
-    expect(screen.getByLabelText('Mensaje')).toHaveValue('hola');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You do not have access to this department',
+    );
+    expect(screen.getByLabelText('Message')).toHaveValue('hello');
   });
 });

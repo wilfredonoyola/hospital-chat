@@ -5,11 +5,11 @@ import { useSession } from '@/lib/session-store';
 import type { ChatMessage } from './messages-cache';
 import { MessageItem } from './MessageItem';
 
-/** Distancia al fondo (px) a partir de la cual se considera que el usuario está leyendo arriba. */
+/** Distance from the bottom (px) beyond which the user is considered to be reading older messages. */
 const NEAR_BOTTOM_PX = 80;
 
 interface MessageListProps {
-  /** Del más reciente al más antiguo (como vienen de la caché). */
+  /** From newest to oldest (as they come from the cache). */
   messages: ChatMessage[];
   hasOlder: boolean;
   loadingOlder: boolean;
@@ -17,28 +17,28 @@ interface MessageListProps {
 }
 
 /**
- * En pantalla se lee de arriba abajo. Solo baja sola si el usuario ya estaba
- * abajo o si el mensaje es suyo; si estaba leyendo mensajes anteriores, no le
- * mueve la pantalla y le avisa que hay nuevos. Al cargar mensajes anteriores
- * arriba, conserva la posición de lectura.
+ * On screen it reads top to bottom. It only auto-scrolls if the user was
+ * already at the bottom or the message is theirs; if they were reading older
+ * messages, it does not move the screen and shows a new-messages notice. When
+ * older messages load at the top, it keeps the reading position.
  */
 export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: MessageListProps) {
   const userId = useSession((state) => state.user?.id);
   const listRef = useRef<HTMLOListElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
-  /** Alto del contenido antes de cargar mensajes anteriores, para compensar el scroll. */
+  /** Content height before loading older messages, to compensate the scroll. */
   const heightBeforeLoadRef = useRef<number | null>(null);
   const [unseen, setUnseen] = useState(false);
   const ordered = [...messages].reverse();
-  // Se compara por id (no por objeto): una recarga trae objetos nuevos con los mismos mensajes.
+  // Compared by id (not by object): a refetch brings new objects with the same messages.
   const newestId = messages[0]?.id;
   const newestIsMine = messages[0]?.author.id === userId;
   const oldestId = messages.at(-1)?.id;
   const hasMessages = messages.length > 0;
   const container = () => listRef.current?.parentElement ?? null;
 
-  // El contenedor con scroll es el padre de la lista (.channel__body).
+  // The scroll container is the list's parent (.channel__body).
   useEffect(() => {
     const element = container();
     if (!element) return;
@@ -49,7 +49,7 @@ export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: M
     };
     element.addEventListener('scroll', onScroll, { passive: true });
     return () => element.removeEventListener('scroll', onScroll);
-    // Se registra cuando la lista existe: si el canal empezó vacío, no había contenedor.
+    // Registered once the list exists: if the channel started empty, there was no container.
   }, [hasMessages]);
 
   useLayoutEffect(() => {
@@ -61,8 +61,8 @@ export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: M
     }
   }, [newestId, newestIsMine]);
 
-  // Al llegar mensajes anteriores arriba, se compensa el scroll para que el
-  // usuario siga viendo lo mismo en lugar de saltar.
+  // When older messages arrive at the top, the scroll is compensated so the
+  // user keeps seeing the same content instead of jumping.
   useLayoutEffect(() => {
     const element = container();
     if (element && heightBeforeLoadRef.current !== null) {
@@ -72,7 +72,7 @@ export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: M
   }, [oldestId]);
 
   if (!hasMessages) {
-    return <p className="empty">Todavía no hay mensajes en esta área.</p>;
+    return <p className="empty">No messages in this department yet.</p>;
   }
 
   return (
@@ -88,7 +88,7 @@ export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: M
                 onLoadOlder();
               }}
             >
-              {loadingOlder ? 'Cargando…' : 'Cargar mensajes anteriores'}
+              {loadingOlder ? 'Loading…' : 'Load older messages'}
             </button>
           </li>
         )}
@@ -106,7 +106,7 @@ export function MessageList({ messages, hasOlder, loadingOlder, onLoadOlder }: M
             setUnseen(false);
           }}
         >
-          Mensajes nuevos ↓
+          New messages ↓
         </button>
       )}
     </>

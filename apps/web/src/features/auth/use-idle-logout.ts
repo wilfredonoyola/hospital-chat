@@ -5,9 +5,9 @@ import { useEffect } from 'react';
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll'] as const;
 
 /**
- * Cierra la sesión tras un tiempo sin actividad: en la estación de
- * enfermería, quien se levanta sin cerrar sesión no deja el chat abierto
- * para el siguiente (amenaza A4).
+ * Signs out after a period of inactivity: at the nursing station, whoever
+ * walks away without signing out does not leave the chat open for the next
+ * person (threat A4).
  */
 export function useIdleLogout(minutes: number, onIdle: () => void): void {
   useEffect(() => {

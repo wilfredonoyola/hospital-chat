@@ -5,13 +5,13 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Hospital Chat',
-  description: 'Mensajería interna para el personal del hospital',
+  description: 'Internal messaging for hospital staff',
   robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="en">
       <body>
         <Providers>{children}</Providers>
       </body>

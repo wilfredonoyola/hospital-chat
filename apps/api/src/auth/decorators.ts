@@ -7,8 +7,8 @@ export const IS_PUBLIC_KEY = 'isPublic';
 export const ROLES_KEY = 'roles';
 
 /**
- * Marca un endpoint como accesible sin token. Todo lo demás exige token por
- * defecto: olvidar un decorador cierra un endpoint, nunca lo abre.
+ * Marks an endpoint as accessible without a token. Everything else requires a
+ * token by default: forgetting a decorator closes an endpoint, never opens it.
  */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 

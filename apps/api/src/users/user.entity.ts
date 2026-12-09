@@ -24,7 +24,7 @@ export class User {
   @Column({ type: 'varchar', length: 254, nullable: true })
   email: string | null;
 
-  // select: false — los hashes solo se leen cuando se piden explícitamente (login).
+  // select: false — hashes are only read when explicitly requested (login).
   @Column({ name: 'password_hash', type: 'varchar', length: 255, nullable: true, select: false })
   passwordHash: string | null;
 
@@ -43,7 +43,7 @@ export class User {
   @Column({ name: 'locked_until', type: 'timestamptz', nullable: true, select: false })
   lockedUntil: Date | null;
 
-  /** Se incrementa para invalidar todos los tokens emitidos (logout, desactivar, reset de PIN). */
+  /** Incremented to invalidate all issued tokens (logout, deactivate, PIN reset). */
   @Column({ name: 'token_version', type: 'integer', default: 0, select: false })
   tokenVersion: number;
 

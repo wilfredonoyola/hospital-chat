@@ -1,10 +1,10 @@
 import type { MessageView } from '@hospital-chat/shared';
 import type { InfiniteData } from '@tanstack/react-query';
 
-/** Mensaje en pantalla: puede ser optimista (aún sin confirmar por el servidor). */
+/** On-screen message: it may be optimistic (not yet confirmed by the server). */
 export type ChatMessage = MessageView & { pending?: boolean };
 
-/** Página del canal en la caché (misma forma que MessagePage, con mensajes optimistas). */
+/** Channel page in the cache (same shape as MessagePage, with optimistic messages). */
 export interface ChatPage {
   items: ChatMessage[];
   nextCursor: string | null;
@@ -16,8 +16,8 @@ const newestFirst = (a: ChatMessage, b: ChatMessage) =>
   b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 
 /**
- * Agrega un mensaje sin duplicarlo. El mismo mensaje puede llegar dos veces:
- * por la respuesta del POST y por el evento del socket, en cualquier orden.
+ * Adds a message without duplicating it. The same message can arrive twice:
+ * through the POST response and through the socket event, in any order.
  */
 export function addMessage(list: ChatMessage[] = [], message: ChatMessage): ChatMessage[] {
   if (list.some((existing) => existing.id === message.id)) {
@@ -27,8 +27,8 @@ export function addMessage(list: ChatMessage[] = [], message: ChatMessage): Chat
 }
 
 /**
- * Reemplaza el mensaje optimista por el confirmado. Si el socket ya trajo el
- * confirmado, solo se quita el optimista.
+ * Replaces the optimistic message with the confirmed one. If the socket already
+ * delivered the confirmed one, only the optimistic one is removed.
  */
 export function confirmMessage(
   list: ChatMessage[] = [],
@@ -46,8 +46,8 @@ export function removeMessage(list: ChatMessage[] = [], id: string): ChatMessage
 }
 
 /**
- * Los mensajes nuevos (enviados o recibidos por socket) siempre van a la
- * página más reciente: pages[0]. Las páginas anteriores no cambian.
+ * New messages (sent or received through the socket) always go to the
+ * newest page: pages[0]. Older pages do not change.
  */
 export function updateNewestPage(
   cache: ChannelCache | undefined,
@@ -60,7 +60,7 @@ export function updateNewestPage(
   return { ...cache, pages: [{ ...newest, items: update(newest.items) }, ...older] };
 }
 
-/** Todos los mensajes cargados, del más reciente al más antiguo. */
+/** All loaded messages, from newest to oldest. */
 export function flattenPages(cache: ChannelCache | undefined): ChatMessage[] {
   return cache?.pages.flatMap((page) => page.items) ?? [];
 }

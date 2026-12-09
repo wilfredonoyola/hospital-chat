@@ -3,9 +3,9 @@
 import dynamic from 'next/dynamic';
 
 /**
- * La sesión vive en sessionStorage, que no existe en el servidor. Estas
- * pantallas se renderizan solo en el cliente para que el HTML del servidor no
- * difiera del primer render del navegador (hydration mismatch).
+ * The session lives in sessionStorage, which does not exist on the server. These
+ * screens render only on the client so the server HTML does not differ from
+ * the browser's first render (hydration mismatch).
  */
 export const ChatScreenClient = dynamic(
   () => import('./chat/ProtectedChat').then((module) => module.ProtectedChat),

@@ -31,9 +31,9 @@ export function Composer({ departmentId, role, onSend }: ComposerProps) {
     try {
       await onSend({ body, priority });
     } catch (sendError) {
-      // Si falla, se devuelve el texto para que no se pierda.
+      // If it fails, the text is restored so it is not lost.
       setDraft(departmentId, body);
-      setError(sendError instanceof Error ? sendError.message : 'No se pudo enviar');
+      setError(sendError instanceof Error ? sendError.message : 'Could not send');
     }
   }
 
@@ -52,8 +52,8 @@ export function Composer({ departmentId, role, onSend }: ComposerProps) {
         </p>
       )}
       <textarea
-        aria-label="Mensaje"
-        placeholder="Escribe un mensaje… (Enter envía, Shift+Enter salta de línea)"
+        aria-label="Message"
+        placeholder="Type a message… (Enter sends, Shift+Enter adds a new line)"
         value={draft}
         maxLength={2000}
         rows={2}
@@ -68,11 +68,11 @@ export function Composer({ departmentId, role, onSend }: ComposerProps) {
               checked={urgent}
               onChange={(event) => setUrgent(event.target.checked)}
             />
-            Urgente
+            Urgent
           </label>
         )}
         <button type="submit" disabled={empty}>
-          Enviar
+          Send
         </button>
       </div>
     </form>

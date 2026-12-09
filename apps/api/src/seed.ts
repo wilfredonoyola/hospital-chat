@@ -6,11 +6,11 @@ import { buildTypeOrmOptions } from './database/typeorm.options';
 import { pinProblem } from './users/pin-policy';
 
 /**
- * Datos iniciales. Idempotente: se puede correr las veces que haga falta sin
- * duplicar nada (ON CONFLICT DO NOTHING). Nunca sobrescribe datos existentes:
- * si el admin ya existe, su contraseña no se toca.
+ * Initial data. Idempotent: can be run as many times as needed without
+ * duplicating anything (ON CONFLICT DO NOTHING). Never overwrites existing
+ * data: if the admin already exists, its password is left untouched.
  *
- * Uso: npm run migration:run && npm run seed
+ * Usage: npm run migration:run && npm run seed
  */
 
 if (existsSync('.env')) {
@@ -22,36 +22,36 @@ const env = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     DATABASE_URL: z.url(),
     ADMIN_EMAIL: z.email().transform((email) => email.toLowerCase()),
-    ADMIN_PASSWORD: z.string().min(12, 'ADMIN_PASSWORD debe tener al menos 12 caracteres'),
+    ADMIN_PASSWORD: z.string().min(12, 'ADMIN_PASSWORD must be at least 12 characters'),
   })
   .parse(process.env);
 
 const DEPARTMENTS = [
-  { name: 'Emergencias', description: 'Atención de urgencias 24 horas' },
-  { name: 'UCI', description: 'Unidad de cuidados intensivos' },
-  { name: 'Farmacia', description: 'Dispensación y control de medicamentos' },
-  { name: 'Laboratorio', description: 'Análisis clínicos' },
-  { name: 'Pediatría', description: 'Hospitalización pediátrica' },
+  { name: 'Emergency', description: '24-hour emergency care' },
+  { name: 'ICU', description: 'Intensive care unit' },
+  { name: 'Pharmacy', description: 'Medication dispensing and control' },
+  { name: 'Laboratory', description: 'Clinical analysis' },
+  { name: 'Pediatrics', description: 'Pediatric inpatient care' },
 ];
 
-// Solo fuera de producción. PINs que cumplen la política (sin secuencias ni repetidos).
+// Non-production only. PINs that meet the policy (no sequences or repeats).
 const DEMO_STAFF = [
   {
     code: 'SUP001',
     name: 'Carla Rivas',
     role: 'SUPERVISOR',
     pin: '7391',
-    areas: ['Emergencias', 'UCI'],
+    areas: ['Emergency', 'ICU'],
   },
-  { code: 'ENF001', name: 'Ana Martínez', role: 'STAFF', pin: '2580', areas: ['Emergencias'] },
+  { code: 'ENF001', name: 'Ana Martínez', role: 'STAFF', pin: '2580', areas: ['Emergency'] },
   {
     code: 'ENF002',
     name: 'Luis Hernández',
     role: 'STAFF',
     pin: '4826',
-    areas: ['UCI', 'Pediatría'],
+    areas: ['ICU', 'Pediatrics'],
   },
-  { code: 'FAR001', name: 'Sofía Campos', role: 'STAFF', pin: '6153', areas: ['Farmacia'] },
+  { code: 'FAR001', name: 'Sofía Campos', role: 'STAFF', pin: '6153', areas: ['Pharmacy'] },
 ];
 
 async function seed() {
@@ -63,7 +63,7 @@ async function seed() {
     const staff = await Promise.all(
       DEMO_STAFF.map(async (person) => {
         const problem = pinProblem(person.pin);
-        if (problem) throw new Error(`PIN de ${person.code}: ${problem}`);
+        if (problem) throw new Error(`PIN for ${person.code}: ${problem}`);
         return { ...person, pinHash: await hasher.hash(person.pin) };
       }),
     );
@@ -79,7 +79,7 @@ async function seed() {
 
       await manager.query(
         `INSERT INTO users (full_name, role, email, password_hash)
-         VALUES ('Administrador', 'ADMIN', $1, $2)
+         VALUES ('Administrator', 'ADMIN', $1, $2)
          ON CONFLICT (email) DO NOTHING`,
         [env.ADMIN_EMAIL, adminHash],
       );
@@ -105,7 +105,7 @@ async function seed() {
       }
     });
 
-    console.log(`Seed listo: ${DEPARTMENTS.length} áreas, admin ${env.ADMIN_EMAIL}`);
+    console.log(`Seed done: ${DEPARTMENTS.length} departments, admin ${env.ADMIN_EMAIL}`);
     if (env.NODE_ENV !== 'production') {
       console.table(DEMO_STAFF.map(({ code, name, role, pin }) => ({ code, name, role, pin })));
     }

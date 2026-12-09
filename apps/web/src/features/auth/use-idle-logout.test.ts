@@ -5,7 +5,7 @@ describe('useIdleLogout', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('cierra la sesión tras los minutos sin actividad', () => {
+  it('signs out after the minutes of inactivity', () => {
     const onIdle = vi.fn();
     renderHook(() => useIdleLogout(10, onIdle));
 
@@ -16,7 +16,7 @@ describe('useIdleLogout', () => {
     expect(onIdle).toHaveBeenCalledOnce();
   });
 
-  it('cualquier actividad reinicia la cuenta', () => {
+  it('any activity restarts the countdown', () => {
     const onIdle = vi.fn();
     renderHook(() => useIdleLogout(10, onIdle));
 

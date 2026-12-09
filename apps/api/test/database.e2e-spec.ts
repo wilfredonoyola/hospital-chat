@@ -6,8 +6,8 @@ import {
   TestContext,
 } from './helpers';
 
-/** Reglas que viven en la base: se cumplen aunque el código tenga un bug. */
-describe('Restricciones y migraciones de la base (e2e)', () => {
+/** Rules that live in the database: enforced even if the code has a bug. */
+describe('Database constraints and migrations (e2e)', () => {
   let ctx: TestContext;
 
   beforeAll(async () => {
@@ -18,33 +18,33 @@ describe('Restricciones y migraciones de la base (e2e)', () => {
     await ctx.app.close();
   });
 
-  describe('criterio 9: cada rol tiene exactamente su credencial', () => {
+  describe('criterion 9: each role has exactly its own credential', () => {
     it.each([
       [
-        'un admin con PIN',
+        'an admin with a PIN',
         `INSERT INTO users (full_name, role, email, password_hash, staff_code, pin_hash)
          VALUES ('X', 'ADMIN', 'x@h.test', 'hash', 'ADM001', 'hash')`,
       ],
       [
-        'un admin sin contraseña',
+        'an admin without a password',
         `INSERT INTO users (full_name, role, email) VALUES ('X', 'ADMIN', 'x@h.test')`,
       ],
       [
-        'personal con email y contraseña',
+        'staff with email and password',
         `INSERT INTO users (full_name, role, email, password_hash)
          VALUES ('X', 'STAFF', 'x@h.test', 'hash')`,
       ],
       [
-        'personal sin PIN',
+        'staff without a PIN',
         `INSERT INTO users (full_name, role, staff_code) VALUES ('X', 'STAFF', 'ENF009')`,
       ],
-    ])('rechaza %s', async (_case, sql) => {
+    ])('rejects %s', async (_case, sql) => {
       await expect(ctx.db.query(sql)).rejects.toMatchObject({
         driverError: { constraint: 'users_credentials_match_role' },
       });
     });
 
-    it('rechaza un código con minúsculas o símbolos', async () => {
+    it('rejects a code with lowercase letters or symbols', async () => {
       await expect(
         ctx.db.query(
           `INSERT INTO users (full_name, role, staff_code, pin_hash) VALUES ('X', 'STAFF', 'enf-1', 'h')`,
@@ -52,7 +52,7 @@ describe('Restricciones y migraciones de la base (e2e)', () => {
       ).rejects.toMatchObject({ driverError: { constraint: 'users_staff_code_format' } });
     });
 
-    it('rechaza un email con mayúsculas (evita duplicados por mayúsculas)', async () => {
+    it('rejects an email with uppercase letters (avoids case duplicates)', async () => {
       await expect(
         ctx.db.query(
           `INSERT INTO users (full_name, role, email, password_hash) VALUES ('X', 'ADMIN', 'A@h.test', 'h')`,
@@ -61,7 +61,7 @@ describe('Restricciones y migraciones de la base (e2e)', () => {
     });
   });
 
-  it('todas las migraciones se revierten en orden y se vuelven a aplicar', async () => {
+  it('all migrations revert in order and apply again', async () => {
     await resetDatabase(ctx.db);
     const userTables = () =>
       ctx.db
@@ -72,7 +72,7 @@ describe('Restricciones y migraciones de la base (e2e)', () => {
         .then((rows) => rows.map((row) => row.table_name));
 
     for (let i = 0; i < ctx.db.migrations.length; i++) {
-      // Igual que la CLI (migrationsTransactionMode: 'each').
+      // Same as the CLI (migrationsTransactionMode: 'each').
       await ctx.db.undoLastMigration({ transaction: 'each' });
     }
     expect(await userTables()).toEqual([]);
@@ -87,11 +87,11 @@ describe('Restricciones y migraciones de la base (e2e)', () => {
     ]);
   });
 
-  it('la lectura del canal usa el índice: sin recorrer ni ordenar la tabla', async () => {
-    // Con la tabla vacía el planificador elige cualquier cosa: hace falta volumen.
+  it('reading the channel uses the index: no table scan or sort', async () => {
+    // With an empty table the planner picks anything: volume is needed.
     await resetDatabase(ctx.db);
-    const departmentId = await createDepartment(ctx.db, 'Emergencias');
-    const otherId = await createDepartment(ctx.db, 'UCI');
+    const departmentId = await createDepartment(ctx.db, 'Emergency');
+    const otherId = await createDepartment(ctx.db, 'ICU');
     const authorId = await createStaff(ctx.db, { code: 'ENF001', pin: '2580' });
     await ctx.db.query(
       `INSERT INTO messages (department_id, author_id, body, created_at)

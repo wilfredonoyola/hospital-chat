@@ -12,8 +12,8 @@ import {
 function message(id: string, createdAt: string, extra: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id,
-    departmentId: 'emergencias',
-    body: `mensaje ${id}`,
+    departmentId: 'emergency',
+    body: `message ${id}`,
     priority: 'NORMAL',
     createdAt,
     author: { id: 'ana', fullName: 'Ana Martínez', role: 'STAFF' },
@@ -21,8 +21,8 @@ function message(id: string, createdAt: string, extra: Partial<ChatMessage> = {}
   };
 }
 
-describe('caché de mensajes', () => {
-  it('ordena del más reciente al más antiguo', () => {
+describe('message cache', () => {
+  it('sorts from newest to oldest', () => {
     let list = addMessage([], message('a', '2026-11-12T08:00:00.000Z'));
     list = addMessage(list, message('c', '2026-11-12T08:02:00.000Z'));
     list = addMessage(list, message('b', '2026-11-12T08:01:00.000Z'));
@@ -30,14 +30,14 @@ describe('caché de mensajes', () => {
     expect(list.map((m) => m.id)).toEqual(['c', 'b', 'a']);
   });
 
-  it('no duplica un mensaje que llega por HTTP y por el socket', () => {
+  it('does not duplicate a message that arrives via HTTP and via the socket', () => {
     const fromSocket = message('m1', '2026-11-12T08:00:00.000Z');
     const list = addMessage(addMessage([], fromSocket), { ...fromSocket });
 
     expect(list).toHaveLength(1);
   });
 
-  it('reemplaza el optimista por el confirmado', () => {
+  it('replaces the optimistic message with the confirmed one', () => {
     const optimistic = message('temp-1', '2026-11-12T08:00:00.000Z', { pending: true });
     const confirmed: MessageView = message('m1', '2026-11-12T08:00:01.000Z');
 
@@ -46,7 +46,7 @@ describe('caché de mensajes', () => {
     expect(list).toEqual([confirmed]);
   });
 
-  it('si el socket llegó antes que la respuesta del POST, no queda duplicado', () => {
+  it('if the socket arrived before the POST response, there is no duplicate', () => {
     const optimistic = message('temp-1', '2026-11-12T08:00:00.000Z', { pending: true });
     const confirmed = message('m1', '2026-11-12T08:00:01.000Z');
     const afterSocket = addMessage([optimistic], confirmed);
@@ -56,13 +56,13 @@ describe('caché de mensajes', () => {
     expect(list.map((m) => m.id)).toEqual(['m1']);
   });
 
-  it('quita un optimista que falló', () => {
+  it('removes a failed optimistic message', () => {
     const list = removeMessage([message('temp-1', '2026-11-12T08:00:00.000Z')], 'temp-1');
 
     expect(list).toEqual([]);
   });
 
-  describe('caché paginada', () => {
+  describe('paginated cache', () => {
     const cache: ChannelCache = {
       pages: [
         { items: [message('m3', '2026-11-12T08:03:00.000Z')], nextCursor: 'c1' },
@@ -71,7 +71,7 @@ describe('caché de mensajes', () => {
       pageParams: [null, 'c1'],
     };
 
-    it('un mensaje nuevo va a la página más reciente y no toca las anteriores', () => {
+    it('a new message goes to the newest page and leaves older pages untouched', () => {
       const updated = updateNewestPage(cache, (items) =>
         addMessage(items, message('m4', '2026-11-12T08:04:00.000Z')),
       );
@@ -81,11 +81,11 @@ describe('caché de mensajes', () => {
       expect(updated?.pageParams).toBe(cache.pageParams);
     });
 
-    it('no crea caché si el canal no se cargó', () => {
+    it('does not create a cache if the channel was not loaded', () => {
       expect(updateNewestPage(undefined, (items) => items)).toBeUndefined();
     });
 
-    it('aplana las páginas del más reciente al más antiguo', () => {
+    it('flattens pages from newest to oldest', () => {
       expect(flattenPages(cache).map((m) => m.id)).toEqual(['m3', 'm1']);
     });
   });

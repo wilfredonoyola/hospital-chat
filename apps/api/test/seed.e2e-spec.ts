@@ -5,7 +5,7 @@ import { createTestApp, resetDatabase, TestContext } from './helpers';
 
 const run = promisify(execFile);
 
-describe('criterio 12: seed idempotente (e2e)', () => {
+describe('criterion 12: idempotent seed (e2e)', () => {
   let ctx: TestContext;
 
   const seed = () =>
@@ -15,7 +15,7 @@ describe('criterio 12: seed idempotente (e2e)', () => {
         ...process.env,
         NODE_OPTIONS: '',
         ADMIN_EMAIL: 'Admin@Hospital.test',
-        ADMIN_PASSWORD: 'contrasena-del-seed-larga',
+        ADMIN_PASSWORD: 'long-seed-password',
       },
     });
 
@@ -38,7 +38,7 @@ describe('criterio 12: seed idempotente (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('se puede correr dos veces sin duplicar nada', async () => {
+  it('can run twice without duplicating anything', async () => {
     await seed();
     const first = await counts();
     await seed();
@@ -47,11 +47,11 @@ describe('criterio 12: seed idempotente (e2e)', () => {
     expect(first).toEqual({ departments: 5, admins: 1, staff: 4, memberships: 6 });
   }, 60_000);
 
-  it('el admin y el personal de demostración pueden entrar', async () => {
+  it('the admin and demo staff can sign in', async () => {
     await ctx
       .http()
       .post('/auth/admin/login')
-      .send({ email: 'admin@hospital.test', password: 'contrasena-del-seed-larga' })
+      .send({ email: 'admin@hospital.test', password: 'long-seed-password' })
       .expect(200);
     await ctx
       .http()

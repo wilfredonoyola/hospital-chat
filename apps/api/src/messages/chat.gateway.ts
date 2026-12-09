@@ -30,9 +30,9 @@ type ChatNamespace = Namespace<ClientToServerEvents, ServerToClientEvents, never
 const room = (departmentId: string) => `department:${departmentId}`;
 
 /**
- * Canal de empuje del chat. Solo notifica: los mensajes se escriben por HTTP,
- * así hay un solo camino de escritura con validación y códigos de error
- * claros. Si un evento se pierde, la lectura por HTTP es la fuente de verdad.
+ * Chat push channel. It only notifies: messages are written over HTTP, so
+ * there is a single write path with validation and clear error codes. If an
+ * event is lost, the HTTP read is the source of truth.
  */
 @WebSocketGateway({ namespace: '/chat' })
 export class ChatGateway implements OnGatewayInit, OnGatewayDisconnect {
@@ -47,29 +47,32 @@ export class ChatGateway implements OnGatewayInit, OnGatewayDisconnect {
   ) {}
 
   /**
-   * La autenticación va en un middleware de Socket.IO, no en handleConnection:
-   * el middleware corre antes de aceptar la conexión, así ningún evento del
-   * cliente se procesa sin sesión. Si falla, el cliente recibe connect_error.
+   * Authentication goes in a Socket.IO middleware, not in handleConnection:
+   * the middleware runs before the connection is accepted, so no client event
+   * is processed without a session. If it fails, the client gets connect_error.
    */
   afterInit(namespace: ChatNamespace): void {
     namespace.use((socket, next) => {
       const token: unknown = socket.handshake.auth?.token;
       if (typeof token !== 'string') {
-        return next(new Error('Falta el token'));
+        return next(new Error('Missing token'));
       }
       this.sessions.authenticate(token).then(
         (session) => {
           socket.data.session = session;
-          // Al vencer el token se corta la conexión: el socket no vive más que la sesión.
-          // setTimeout admite como máximo ~24,8 días; se acota por si el TTL se configura muy largo.
+          // When the token expires the connection is cut: the socket never outlives the session.
+          // setTimeout allows at most ~24.8 days; capped in case the TTL is configured very long.
           const msLeft = Math.min(
             Math.max(session.expiresAt.getTime() - Date.now(), 0),
             2 ** 31 - 1,
           );
-          socket.data.expiryTimer = setTimeout(() => this.reject(socket, 'Sesión vencida'), msLeft);
+          socket.data.expiryTimer = setTimeout(
+            () => this.reject(socket, 'Session expired'),
+            msLeft,
+          );
           next();
         },
-        () => next(new Error('Sesión inválida')),
+        () => next(new Error('Invalid session')),
       );
     });
   }
@@ -86,19 +89,19 @@ export class ChatGateway implements OnGatewayInit, OnGatewayDisconnect {
     const { session } = socket.data;
     const departmentId = data?.departmentId;
     if (typeof departmentId !== 'string' || !isUUID(departmentId)) {
-      return { ok: false, message: 'Área inválida' };
+      return { ok: false, message: 'Invalid department' };
     }
 
-    // Se revalida la sesión: un token revocado (logout, desactivado) no entra a salas nuevas.
+    // The session is revalidated: a revoked token (logout, deactivated) does not join new rooms.
     if (!(await this.sessions.isStillValid(session.user.id, session.version))) {
-      this.reject(socket, 'La sesión ya no es válida');
-      return { ok: false, message: 'La sesión ya no es válida' };
+      this.reject(socket, 'The session is no longer valid');
+      return { ok: false, message: 'The session is no longer valid' };
     }
 
     try {
       await this.messages.ensureMember(session.user.id, departmentId);
     } catch {
-      return { ok: false, message: 'No tienes acceso a esta área' };
+      return { ok: false, message: 'You do not have access to this department' };
     }
 
     await socket.join(room(departmentId));
@@ -121,7 +124,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayDisconnect {
   }
 
   private reject(socket: ChatSocket, reason: string): void {
-    this.logger.debug(`Socket ${socket.id} desconectado: ${reason}`);
+    this.logger.debug(`Socket ${socket.id} disconnected: ${reason}`);
     socket.emit('session:invalid', reason);
     socket.disconnect(true);
   }

@@ -18,9 +18,9 @@ function respond(status: number, body: unknown) {
 }
 
 async function fillAndSubmit(code: string, pin: string) {
-  await userEvent.type(screen.getByLabelText('Código'), code);
+  await userEvent.type(screen.getByLabelText('Code'), code);
   await userEvent.type(screen.getByLabelText('PIN'), pin);
-  await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
 describe('LoginForm', () => {
@@ -30,7 +30,7 @@ describe('LoginForm', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('entra, guarda la sesión y va al chat', async () => {
+  it('signs in, stores the session and goes to the chat', async () => {
     respond(200, {
       accessToken: 'jwt',
       tokenType: 'Bearer',
@@ -49,37 +49,37 @@ describe('LoginForm', () => {
     expect(replace).toHaveBeenCalledWith('/chat');
   });
 
-  it('con credenciales incorrectas no dice si falló el código o el PIN', async () => {
-    respond(401, { statusCode: 401, message: 'Credenciales inválidas' });
+  it('with wrong credentials it does not reveal whether the code or the PIN failed', async () => {
+    respond(401, { statusCode: 401, message: 'Invalid credentials' });
     render(<LoginForm />);
 
     await fillAndSubmit('ENF001', '9999');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Código o PIN incorrectos.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect code or PIN.');
     expect(screen.getByLabelText('PIN')).toHaveValue('');
     expect(useSession.getState().token).toBeNull();
   });
 
-  it('explica el rate limit en lugar de un error genérico', async () => {
+  it('explains the rate limit instead of a generic error', async () => {
     respond(429, { statusCode: 429, message: 'ThrottlerException: Too Many Requests' });
     render(<LoginForm />);
 
     await fillAndSubmit('ENF001', '2580');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts');
   });
 
-  it('no llama a la API si el PIN no tiene de 4 a 6 dígitos', async () => {
+  it('does not call the API if the PIN is not 4 to 6 digits', async () => {
     respond(200, {});
     render(<LoginForm />);
 
     await fillAndSubmit('ENF001', '12');
 
-    expect(screen.getByRole('alert')).toHaveTextContent('PIN de 4 a 6 dígitos');
+    expect(screen.getByRole('alert')).toHaveTextContent('4 to 6 digit PIN');
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('el campo de PIN solo acepta dígitos', async () => {
+  it('the PIN field only accepts digits', async () => {
     render(<LoginForm />);
 
     await userEvent.type(screen.getByLabelText('PIN'), '12ab34');

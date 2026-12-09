@@ -5,17 +5,17 @@ export abstract class PasswordHasher {
   abstract hash(plain: string): Promise<string>;
   abstract verify(hash: string, plain: string): Promise<boolean>;
   /**
-   * Verifica contra un hash que nunca coincide. Se usa cuando el usuario no
-   * existe, para que la respuesta tarde lo mismo que con un usuario real y el
-   * tiempo no delate qué códigos existen (docs/amenazas.md, A2).
+   * Verifies against a hash that never matches. Used when the user does not
+   * exist, so the response takes as long as with a real user and timing does
+   * not reveal which codes exist (docs/threats.md, A2).
    */
   abstract verifyDummy(plain: string): Promise<false>;
 }
 
 /**
- * argon2id con los parámetros mínimos recomendados por OWASP (19 MiB, 2
- * iteraciones). Los valores por defecto de la librería usan 64 MiB por hash:
- * diez logins simultáneos serían 640 MiB de RAM en una instancia pequeña.
+ * argon2id with the minimum parameters recommended by OWASP (19 MiB, 2
+ * iterations). The library defaults use 64 MiB per hash: ten concurrent
+ * logins would be 640 MiB of RAM on a small instance.
  */
 const ARGON2_OPTIONS = {
   type: argon2.argon2id,

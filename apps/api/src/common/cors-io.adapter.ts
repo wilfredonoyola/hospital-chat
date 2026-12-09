@@ -3,11 +3,11 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { Server, ServerOptions } from 'socket.io';
 
 /**
- * Socket.IO con los mismos orígenes de CORS que la API HTTP, leídos de la
- * configuración en lugar de fijarlos en el decorador del gateway.
+ * Socket.IO with the same CORS origins as the HTTP API, read from the
+ * configuration instead of hard-coding them in the gateway decorator.
  *
- * Con varias instancias de la API, aquí se conecta el adaptador de Redis o
- * Azure Web PubSub para que un mensaje llegue a sockets de otras instancias.
+ * With several API instances, the Redis or Azure Web PubSub adapter plugs in
+ * here so a message reaches sockets on other instances.
  */
 export class CorsIoAdapter extends IoAdapter {
   constructor(

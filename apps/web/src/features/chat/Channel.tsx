@@ -10,7 +10,7 @@ interface ChannelProps {
   departmentId: string;
   name: string;
   role: Role;
-  /** Si el socket no pudo unirse al área, los mensajes nuevos no llegarán solos. */
+  /** If the socket could not join the department, new messages will not arrive on their own. */
   realtimeError: string | null;
 }
 
@@ -19,7 +19,7 @@ export function Channel({ departmentId, name, role, realtimeError }: ChannelProp
   const send = useSendMessage(departmentId);
 
   return (
-    <section className="channel" aria-label={`Canal de ${name}`}>
+    <section className="channel" aria-label={`${name} channel`}>
       <header className="channel__header">
         <h2>
           <span className="channel__hash" aria-hidden="true">
@@ -27,19 +27,19 @@ export function Channel({ departmentId, name, role, realtimeError }: ChannelProp
           </span>
           {name}
         </h2>
-        <p className="channel__subtitle">Canal del área · solo lo ve el personal asignado</p>
+        <p className="channel__subtitle">Department channel · visible only to assigned staff</p>
         {realtimeError && (
           <p role="status" className="channel__warning">
-            Sin tiempo real en esta área ({realtimeError}). Recarga la página para ver mensajes
-            nuevos.
+            No real-time updates in this department ({realtimeError}). Reload the page to see new
+            messages.
           </p>
         )}
       </header>
       <div className="channel__body">
-        {messages.isPending && <p className="empty">Cargando mensajes…</p>}
+        {messages.isPending && <p className="empty">Loading messages…</p>}
         {messages.isError && (
           <p role="alert" className="empty">
-            No se pudieron cargar los mensajes. {messages.error.message}
+            Could not load messages. {messages.error.message}
           </p>
         )}
         {messages.data && (

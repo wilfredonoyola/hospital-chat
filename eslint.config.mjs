@@ -25,8 +25,8 @@ export default tseslint.config(
     ...reactHooks.configs.flat['recommended-latest'],
     languageOptions: { globals: { ...globals.browser } },
   },
-  // Fronteras de la web: una feature no importa de otra (se compone en app/),
-  // y lib/ no depende de ninguna feature.
+  // Web boundaries: a feature does not import from another (composition happens in app/),
+  // and lib/ depends on no feature.
   ...WEB_FEATURES.map((feature) => ({
     files: [`apps/web/src/features/${feature}/**/*.{ts,tsx}`],
     rules: {
@@ -37,7 +37,7 @@ export default tseslint.config(
             {
               regex: `^@/features/(?!${feature}/)`,
               message:
-                'Una feature no importa de otra: compón en app/ o sube lo compartido a lib/.',
+                'A feature does not import from another: compose in app/ or move shared code to lib/.',
             },
           ],
         },
@@ -49,7 +49,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '^@/features/', message: 'lib/ no depende de ninguna feature.' }] },
+        { patterns: [{ regex: '^@/features/', message: 'lib/ depends on no feature.' }] },
       ],
     },
   },

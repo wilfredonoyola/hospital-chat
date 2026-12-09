@@ -6,13 +6,13 @@ import { useState, type FormEvent } from 'react';
 import { apiFetch, HttpError } from '@/lib/api';
 import { useSession } from '@/lib/session-store';
 
-/** Mensajes para el usuario. El 401 no dice si falló el código o el PIN (amenaza A2). */
+/** User-facing messages. A 401 does not reveal whether the code or the PIN was wrong (threat A2). */
 function loginErrorMessage(error: unknown): string {
   if (error instanceof HttpError) {
-    if (error.status === 401) return 'Código o PIN incorrectos.';
-    if (error.status === 429) return 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
+    if (error.status === 401) return 'Incorrect code or PIN.';
+    if (error.status === 429) return 'Too many attempts. Wait a minute and try again.';
   }
-  return 'No se pudo conectar. Revisa la conexión e inténtalo de nuevo.';
+  return 'Could not connect. Check your connection and try again.';
 }
 
 export function LoginForm() {
@@ -27,7 +27,7 @@ export function LoginForm() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!staffCode.trim() || !pinValid) {
-      setError('Escribe tu código y un PIN de 4 a 6 dígitos.');
+      setError('Enter your code and a 4 to 6 digit PIN.');
       return;
     }
     setSubmitting(true);
@@ -50,10 +50,10 @@ export function LoginForm() {
   return (
     <form className="login" onSubmit={(event) => void onSubmit(event)} noValidate>
       <h1>Hospital Chat</h1>
-      <p className="login__hint">Entra con el código de tu gafete y tu PIN.</p>
+      <p className="login__hint">Sign in with your badge code and PIN.</p>
 
       <label>
-        Código
+        Code
         <input
           name="staffCode"
           autoComplete="username"
@@ -81,7 +81,7 @@ export function LoginForm() {
       {error && <p role="alert">{error}</p>}
 
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Entrando…' : 'Entrar'}
+        {submitting ? 'Signing in…' : 'Sign in'}
       </button>
     </form>
   );

@@ -7,10 +7,10 @@ import {
   TestContext,
 } from './helpers';
 
-describe('Mensajes (e2e)', () => {
+describe('Messages (e2e)', () => {
   let ctx: TestContext;
-  let emergencias: string;
-  let uci: string;
+  let emergency: string;
+  let icu: string;
   let ana: string;
   let carla: string;
   let luis: string;
@@ -24,16 +24,16 @@ describe('Mensajes (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(ctx.db);
-    emergencias = await createDepartment(ctx.db, 'Emergencias');
-    uci = await createDepartment(ctx.db, 'UCI');
-    await createStaff(ctx.db, { code: 'ENF001', pin: '2580', departmentIds: [emergencias] });
+    emergency = await createDepartment(ctx.db, 'Emergency');
+    icu = await createDepartment(ctx.db, 'ICU');
+    await createStaff(ctx.db, { code: 'ENF001', pin: '2580', departmentIds: [emergency] });
     await createStaff(ctx.db, {
       code: 'SUP001',
       pin: '7391',
       role: 'SUPERVISOR',
-      departmentIds: [emergencias],
+      departmentIds: [emergency],
     });
-    await createStaff(ctx.db, { code: 'ENF002', pin: '4826', departmentIds: [uci] });
+    await createStaff(ctx.db, { code: 'ENF002', pin: '4826', departmentIds: [icu] });
     [ana, carla, luis] = await Promise.all([
       loginStaff(ctx, 'ENF001', '2580'),
       loginStaff(ctx, 'SUP001', '7391'),
@@ -45,108 +45,108 @@ describe('Mensajes (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('criterio 1: un miembro envía un mensaje y lo ve con su nombre y rol', async () => {
+  it('criterion 1: a member sends a message and sees it with their name and role', async () => {
     const sent = await ctx
       .http()
-      .post(channel(emergencias))
+      .post(channel(emergency))
       .set(auth(ana))
-      .send({ body: '  Cama 4 pide analgesia  ' })
+      .send({ body: '  Bed 4 requests pain relief  ' })
       .expect(201);
 
     expect(sent.body).toMatchObject({
-      departmentId: emergencias,
-      body: 'Cama 4 pide analgesia',
+      departmentId: emergency,
+      body: 'Bed 4 requests pain relief',
       priority: 'NORMAL',
     });
 
-    const list = await ctx.http().get(channel(emergencias)).set(auth(carla)).expect(200);
+    const list = await ctx.http().get(channel(emergency)).set(auth(carla)).expect(200);
     expect((list.body as { items: unknown[] }).items).toEqual([
       expect.objectContaining({
         id: (sent.body as { id: string }).id,
-        body: 'Cama 4 pide analgesia',
-        author: expect.objectContaining({ fullName: 'Persona ENF001', role: 'STAFF' }),
+        body: 'Bed 4 requests pain relief',
+        author: expect.objectContaining({ fullName: 'Person ENF001', role: 'STAFF' }),
       }),
     ]);
   });
 
-  it('criterio 2: el empleado curioso no puede leer ni escribir en un área ajena', async () => {
-    await ctx.http().post(channel(emergencias)).set(auth(ana)).send({ body: 'dato clínico' });
+  it('criterion 2: the curious employee cannot read or write in another department', async () => {
+    await ctx.http().post(channel(emergency)).set(auth(ana)).send({ body: 'clinical data' });
 
-    const read = await ctx.http().get(channel(emergencias)).set(auth(luis)).expect(403);
-    await ctx.http().post(channel(emergencias)).set(auth(luis)).send({ body: 'hola' }).expect(403);
+    const read = await ctx.http().get(channel(emergency)).set(auth(luis)).expect(403);
+    await ctx.http().post(channel(emergency)).set(auth(luis)).send({ body: 'hello' }).expect(403);
 
-    expect(JSON.stringify(read.body)).not.toMatch(/dato clínico/);
+    expect(JSON.stringify(read.body)).not.toMatch(/clinical data/);
   });
 
-  it('criterio 2: un área inexistente responde igual que una ajena (no revela si existe)', async () => {
+  it('criterion 2: a nonexistent department responds like a foreign one (does not reveal whether it exists)', async () => {
     const missing = await ctx
       .http()
       .get(channel('00000000-0000-4000-8000-000000000000'))
       .set(auth(ana))
       .expect(403);
-    const foreign = await ctx.http().get(channel(uci)).set(auth(ana)).expect(403);
+    const foreign = await ctx.http().get(channel(icu)).set(auth(ana)).expect(403);
 
     expect(missing.body).toEqual(foreign.body);
   });
 
-  it('criterio 3: un área desactivada no acepta lecturas ni escrituras', async () => {
-    await ctx.db.query('UPDATE departments SET is_active = false WHERE id = $1', [emergencias]);
+  it('criterion 3: a deactivated department accepts no reads or writes', async () => {
+    await ctx.db.query('UPDATE departments SET is_active = false WHERE id = $1', [emergency]);
 
-    await ctx.http().get(channel(emergencias)).set(auth(ana)).expect(403);
-    await ctx.http().post(channel(emergencias)).set(auth(ana)).send({ body: 'hola' }).expect(403);
+    await ctx.http().get(channel(emergency)).set(auth(ana)).expect(403);
+    await ctx.http().post(channel(emergency)).set(auth(ana)).send({ body: 'hello' }).expect(403);
   });
 
-  it('criterio 4: STAFF no puede enviar urgentes; SUPERVISOR sí', async () => {
+  it('criterion 4: STAFF cannot send urgent messages; SUPERVISOR can', async () => {
     const denied = await ctx
       .http()
-      .post(channel(emergencias))
+      .post(channel(emergency))
       .set(auth(ana))
-      .send({ body: 'Código azul', priority: 'URGENT' })
+      .send({ body: 'Code blue', priority: 'URGENT' })
       .expect(403);
     expect(denied.body).toMatchObject({
-      message: 'Solo un supervisor puede enviar mensajes urgentes',
+      message: 'Only a supervisor can send urgent messages',
     });
 
     await ctx
       .http()
-      .post(channel(emergencias))
+      .post(channel(emergency))
       .set(auth(carla))
-      .send({ body: 'Código azul en sala 3', priority: 'URGENT' })
+      .send({ body: 'Code blue in room 3', priority: 'URGENT' })
       .expect(201);
   });
 
-  it('criterio 5: del más reciente al más antiguo, respetando limit', async () => {
-    for (const body of ['uno', 'dos', 'tres']) {
-      await ctx.http().post(channel(emergencias)).set(auth(ana)).send({ body }).expect(201);
+  it('criterion 5: newest to oldest, honoring limit', async () => {
+    for (const body of ['one', 'two', 'three']) {
+      await ctx.http().post(channel(emergency)).set(auth(ana)).send({ body }).expect(201);
     }
 
     const response = await ctx
       .http()
-      .get(`${channel(emergencias)}?limit=2`)
+      .get(`${channel(emergency)}?limit=2`)
       .set(auth(ana))
       .expect(200);
 
     expect((response.body as { items: Array<{ body: string }> }).items.map((m) => m.body)).toEqual([
-      'tres',
-      'dos',
+      'three',
+      'two',
     ]);
   });
 
   it.each([
-    ['texto vacío', { body: '   ' }],
-    ['prioridad inexistente', { body: 'hola', priority: 'CRITICAL' }],
-    ['campo extra', { body: 'hola', authorId: '00000000-0000-4000-8000-000000000000' }],
-    ['texto que no es string', { body: 123 }],
-  ])('responde 400 con %s', async (_case, payload) => {
-    await ctx.http().post(channel(emergencias)).set(auth(ana)).send(payload).expect(400);
+    ['empty text', { body: '   ' }],
+    ['nonexistent priority', { body: 'hello', priority: 'CRITICAL' }],
+    ['extra field', { body: 'hello', authorId: '00000000-0000-4000-8000-000000000000' }],
+    ['text that is not a string', { body: 123 }],
+  ])('responds 400 with %s', async (_case, payload) => {
+    await ctx.http().post(channel(emergency)).set(auth(ana)).send(payload).expect(400);
   });
 
-  it('el autor sale del token, no del body: nadie escribe en nombre de otro', async () => {
+  it('the author comes from the token, not the body: nobody writes on behalf of someone else', async () => {
     const response = await ctx
       .http()
-      .post(channel(emergencias))
+      .post(channel(emergency))
       .set(auth(ana))
-      .send({ body: 'hola' })
+      .send({ body: 'hello' })
       .expect(201);
 
     const [{ staff_code }] = await ctx.db.query<Array<{ staff_code: string }>>(
@@ -156,50 +156,50 @@ describe('Mensajes (e2e)', () => {
     expect(staff_code).toBe('ENF001');
   });
 
-  it('limit fuera de rango responde 400', async () => {
+  it('out-of-range limit responds 400', async () => {
     await ctx
       .http()
-      .get(`${channel(emergencias)}?limit=500`)
+      .get(`${channel(emergency)}?limit=500`)
       .set(auth(ana))
       .expect(400);
   });
 
-  it('criterio 6: la base rechaza un mensaje vacío aunque se inserte por SQL', async () => {
+  it('criterion 6: the database rejects an empty message even if inserted via SQL', async () => {
     const [{ id }] = await ctx.db.query<Array<{ id: string }>>(
       `SELECT id FROM users WHERE staff_code = 'ENF001'`,
     );
 
     await expect(
       ctx.db.query(`INSERT INTO messages (department_id, author_id, body) VALUES ($1, $2, '  ')`, [
-        emergencias,
+        emergency,
         id,
       ]),
     ).rejects.toMatchObject({ driverError: { constraint: 'messages_body_length' } });
   });
 
-  describe('paginación por cursor (fase 5b)', () => {
+  describe('cursor pagination (phase 5b)', () => {
     type Page = { items: Array<{ body: string }>; nextCursor: string | null };
     const read = async (query: string) =>
       (
         await ctx
           .http()
-          .get(`${channel(emergencias)}${query}`)
+          .get(`${channel(emergency)}${query}`)
           .set(auth(ana))
           .expect(200)
       ).body as Page;
 
-    it('recorre el canal hacia atrás sin repetir ni saltar, aunque lleguen mensajes nuevos', async () => {
+    it('walks the channel backwards without repeating or skipping, even when new messages arrive', async () => {
       for (let i = 1; i <= 7; i++) {
         await ctx
           .http()
-          .post(channel(emergencias))
+          .post(channel(emergency))
           .set(auth(ana))
           .send({ body: `m${i}` });
       }
 
       const first = await read('?limit=3');
-      // Llega un mensaje nuevo mientras el usuario pagina: con OFFSET, "m4" se repetiría.
-      await ctx.http().post(channel(emergencias)).set(auth(carla)).send({ body: 'nuevo' });
+      // A new message arrives while the user paginates: with OFFSET, "m4" would repeat.
+      await ctx.http().post(channel(emergency)).set(auth(carla)).send({ body: 'new' });
       const second = await read(`?limit=3&before=${first.nextCursor}`);
       const third = await read(`?limit=3&before=${second.nextCursor}`);
 
@@ -209,16 +209,16 @@ describe('Mensajes (e2e)', () => {
       expect(third.nextCursor).toBeNull();
     });
 
-    it('sin más mensajes, nextCursor es null', async () => {
-      await ctx.http().post(channel(emergencias)).set(auth(ana)).send({ body: 'único' });
+    it('with no more messages, nextCursor is null', async () => {
+      await ctx.http().post(channel(emergency)).set(auth(ana)).send({ body: 'only one' });
 
       expect(await read('?limit=5')).toMatchObject({ nextCursor: null });
     });
 
-    it('un cursor inválido responde 400', async () => {
+    it('an invalid cursor responds 400', async () => {
       await ctx
         .http()
-        .get(`${channel(emergencias)}?before=esto-no-es-un-cursor`)
+        .get(`${channel(emergency)}?before=this-is-not-a-cursor`)
         .set(auth(ana))
         .expect(400);
     });
