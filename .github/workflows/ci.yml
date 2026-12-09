@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   checks:
-    name: Lint, types and tests
+    name: Lint, tipos y pruebas
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,7 +43,7 @@ jobs:
         run: npm run build
 
   e2e:
-    name: E2E tests (Postgres)
+    name: Pruebas e2e (Postgres)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
