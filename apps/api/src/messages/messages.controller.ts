@@ -9,7 +9,9 @@ import { MessagesService } from './messages.service';
 
 @ApiTags('messages')
 @ApiBearerAuth()
-@ApiForbiddenResponse({ description: 'No perteneces al área, o no puedes enviar urgentes' })
+@ApiForbiddenResponse({
+  description: 'You do not belong to the department, or cannot send urgent messages',
+})
 @Controller('departments/:departmentId/messages')
 export class MessagesController {
   constructor(
@@ -24,7 +26,7 @@ export class MessagesController {
     @CurrentUser() user: AuthUser,
   ): Promise<MessageView> {
     const message = await this.messages.send(user, departmentId, dto);
-    // Se emite después de guardar: nadie recibe por socket un mensaje que no existe.
+    // Emitted after saving: nobody receives a message over the socket that does not exist.
     this.chat.broadcastNewMessage(message);
     return message;
   }

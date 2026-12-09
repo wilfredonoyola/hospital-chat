@@ -1,6 +1,6 @@
 import { Role } from '../users/role';
 
-/** Usuario autenticado de la petición actual. El rol se lee de la base, no del token. */
+/** Authenticated user of the current request. The role is read from the database, not the token. */
 export interface AuthUser {
   id: string;
   role: Role;
@@ -8,8 +8,8 @@ export interface AuthUser {
 
 export interface JwtPayload {
   sub: string;
-  /** Versión de sesión: si no coincide con la de la base, el token está revocado. */
+  /** Session version: if it does not match the database, the token is revoked. */
   ver: number;
-  /** Vencimiento en segundos desde epoch; lo agrega jsonwebtoken al firmar. */
+  /** Expiry in seconds since epoch; added by jsonwebtoken when signing. */
   exp?: number;
 }

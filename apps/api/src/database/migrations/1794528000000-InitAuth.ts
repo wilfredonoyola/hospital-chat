@@ -1,9 +1,9 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * Escrita a mano: los CHECK, índices sobre expresiones y nombres de
- * restricciones no se pueden expresar en las entidades. Los nombres de
- * restricción importan: DatabaseExceptionFilter los traduce a mensajes claros.
+ * Hand-written: CHECKs, expression indexes and constraint names cannot be
+ * expressed in the entities. Constraint names matter: DatabaseExceptionFilter
+ * translates them into clear messages.
  */
 export class InitAuth1794528000000 implements MigrationInterface {
   name = 'InitAuth1794528000000';
@@ -21,7 +21,7 @@ export class InitAuth1794528000000 implements MigrationInterface {
         updated_at  timestamptz  NOT NULL DEFAULT now(),
         CONSTRAINT departments_name_not_blank CHECK (btrim(name) <> '')
       )`);
-    // "UCI" y "uci" son la misma área.
+    // "ICU" and "icu" are the same department.
     await queryRunner.query(
       `CREATE UNIQUE INDEX departments_name_unique ON departments (lower(name))`,
     );
@@ -43,7 +43,7 @@ export class InitAuth1794528000000 implements MigrationInterface {
         updated_at            timestamptz  NOT NULL DEFAULT now(),
         CONSTRAINT users_email_unique      UNIQUE (email),
         CONSTRAINT users_staff_code_unique UNIQUE (staff_code),
-        -- Cada rol tiene exactamente su credencial, aunque el código tenga un bug.
+        -- Each role has exactly its own credential, even if the code has a bug.
         CONSTRAINT users_credentials_match_role CHECK (
           (role = 'ADMIN'
             AND email IS NOT NULL AND password_hash IS NOT NULL
@@ -66,11 +66,11 @@ export class InitAuth1794528000000 implements MigrationInterface {
         PRIMARY KEY (user_id, department_id),
         CONSTRAINT department_members_user_fk
           FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-        -- RESTRICT: un área con personal no se borra por accidente (se desactiva).
+        -- RESTRICT: a department with staff is not deleted by accident (it is deactivated).
         CONSTRAINT department_members_department_fk
           FOREIGN KEY (department_id) REFERENCES departments (id) ON DELETE RESTRICT
       )`);
-    // La PK cubre búsquedas por user_id; este índice cubre "quién está en el área X".
+    // The PK covers lookups by user_id; this index covers "who is in department X".
     await queryRunner.query(
       `CREATE INDEX department_members_department_idx ON department_members (department_id)`,
     );

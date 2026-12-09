@@ -7,7 +7,7 @@ import { CreateDepartmentDto, UpdateDepartmentDto } from './departments-admin.dt
 
 const ENTITY = 'department';
 
-/** CRUD simple: sin reglas de negocio, no necesita capas extra (ver fase 2). */
+/** Simple CRUD: no business rules, so no extra layers needed (see phase 2). */
 @Injectable()
 export class DepartmentsAdminService {
   constructor(
@@ -39,7 +39,7 @@ export class DepartmentsAdminService {
     return this.dataSource.transaction(async (manager) => {
       const department = await manager.findOne(Department, { where: { id } });
       if (!department) {
-        throw new NotFoundException('Área no encontrada');
+        throw new NotFoundException('Department not found');
       }
 
       const changes: Record<string, unknown> = {};

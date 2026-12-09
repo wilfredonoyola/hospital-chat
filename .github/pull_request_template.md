@@ -1,29 +1,29 @@
-## Qué cambia
+## What changes
 
-<!-- Una o dos frases. Enlaza el issue: Closes #N -->
+<!-- One or two sentences. Link the issue: Closes #N -->
 
-## Por qué
+## Why
 
-<!-- El problema o la necesidad. Si hubo una decisión importante, enlaza el ADR. -->
+<!-- The problem or need. If there was an important decision, link the ADR. -->
 
-## Qué no hice y por qué
+## What I did not do and why
 
-<!-- Lo que se consideró y se dejó fuera a propósito: alternativas descartadas,
-     sobrediseño evitado, deuda aceptada. Para cada punto: qué lo haría necesario. -->
+<!-- What was considered and left out on purpose: discarded alternatives,
+     avoided over-engineering, accepted debt. For each point: what would make it necessary. -->
 
-## Riesgos y cómo revertir
+## Risks and how to revert
 
-<!-- Qué puede salir mal en producción y cómo se deshace: revertir el PR,
-     migración `down`, feature flag. "Sin riesgo" también es una respuesta válida si se justifica. -->
+<!-- What can go wrong in production and how to undo it: revert the PR,
+     `down` migration, feature flag. "No risk" is also a valid answer if justified. -->
 
-## Cómo probarlo
+## How to test it
 
-<!-- Pasos concretos: comandos, endpoints, usuarios de prueba. -->
+<!-- Concrete steps: commands, endpoints, test users. -->
 
 ## Checklist
 
-- [ ] SPEC actualizado o no aplica
-- [ ] ADR para decisiones de arquitectura o no aplica
-- [ ] Pruebas en este mismo PR: unitarias para la lógica nueva, e2e si cambia un endpoint
-- [ ] Migración reversible (`down`) si toca la base
-- [ ] Sin secretos ni datos reales en el código
+- [ ] SPEC updated or not applicable
+- [ ] ADR for architecture decisions or not applicable
+- [ ] Tests in this same PR: unit tests for new logic, e2e if an endpoint changes
+- [ ] Reversible migration (`down`) if it touches the database
+- [ ] No secrets or real data in the code

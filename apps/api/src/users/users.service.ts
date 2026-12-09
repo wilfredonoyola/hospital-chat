@@ -8,14 +8,14 @@ import { User } from './user.entity';
 export class UsersService {
   constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
 
-  /** Perfil del usuario actual con sus áreas activas (las que verá en el chat). */
+  /** Current user's profile with their active departments (the ones shown in the chat). */
   async getProfile(userId: string): Promise<UserResponse> {
     const user = await this.users.findOne({
       where: { id: userId },
       relations: { departments: true },
     });
     if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
+      throw new NotFoundException('User not found');
     }
     user.departments = user.departments.filter((department) => department.isActive);
     return toUserResponse(user);

@@ -13,8 +13,8 @@ export class HttpError extends Error {
 }
 
 /**
- * fetch con el token de la sesión. Un 401 en una petición autenticada
- * significa sesión revocada o vencida: se cierra la sesión local.
+ * fetch with the session token. A 401 on an authenticated request means the
+ * session was revoked or expired: the local session is closed.
  */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = useSession.getState().token;
@@ -31,7 +31,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const body = (await response.json().catch(() => null)) as ApiError | null;
     const message = Array.isArray(body?.message)
       ? body.message.join('. ')
-      : (body?.message ?? 'Error de conexión');
+      : (body?.message ?? 'Connection error');
     if (response.status === 401 && token) {
       useSession.getState().signOut();
     }

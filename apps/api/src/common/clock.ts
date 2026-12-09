@@ -1,6 +1,6 @@
 /**
- * La hora se inyecta: las reglas que dependen del tiempo (bloqueo de cuenta)
- * se prueban moviendo un reloj falso, sin esperar 15 minutos reales.
+ * Time is injected: time-dependent rules (account lockout) are tested by
+ * moving a fake clock, without waiting 15 real minutes.
  */
 export abstract class Clock {
   abstract now(): Date;

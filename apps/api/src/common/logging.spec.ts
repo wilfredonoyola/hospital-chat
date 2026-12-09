@@ -4,19 +4,19 @@ import { buildLoggerParams, REDACTED_PATHS, resolveRequestId } from './logging';
 
 describe('logging', () => {
   describe('resolveRequestId', () => {
-    it('respeta el id que manda el proxy si tiene forma válida', () => {
+    it('keeps the id sent by the proxy if it has a valid shape', () => {
       expect(resolveRequestId('front-door-1234abcd')).toBe('front-door-1234abcd');
     });
 
-    it.each([undefined, '', 'corto', 'con espacios y {json}', 'x'.repeat(200), ['a', 'b']])(
-      'genera uno nuevo si el que llega no sirve (%j)',
+    it.each([undefined, '', 'short', 'with spaces and {json}', 'x'.repeat(200), ['a', 'b']])(
+      'generates a new one if the incoming one is unusable (%j)',
       (incoming) => {
         expect(resolveRequestId(incoming)).toMatch(/^[0-9a-f-]{36}$/);
       },
     );
   });
 
-  it('nunca escribe PIN, contraseña ni token, aunque se registre el objeto completo', () => {
+  it('never writes PIN, password or token, even if the whole object is logged', () => {
     const lines: string[] = [];
     const sink = new Writable({
       write(chunk: Buffer, _encoding, done) {
@@ -24,18 +24,18 @@ describe('logging', () => {
         done();
       },
     });
-    const logger = pino({ redact: { paths: REDACTED_PATHS, censor: '[redactado]' } }, sink);
+    const logger = pino({ redact: { paths: REDACTED_PATHS, censor: '[redacted]' } }, sink);
 
     logger.info({ body: { staffCode: 'ENF001', pin: '2580' } }, 'login');
-    logger.info({ password: 'secreta', accessToken: 'eyJ...' }, 'admin');
+    logger.info({ password: 'my-password', accessToken: 'eyJ...' }, 'admin');
 
     const output = lines.join('');
-    expect(output).not.toMatch(/2580|secreta|eyJ/);
+    expect(output).not.toMatch(/2580|my-password|eyJ/);
     expect(output).toContain('ENF001');
-    expect(output).toContain('[redactado]');
+    expect(output).toContain('[redacted]');
   });
 
-  it('elige el nivel según el resultado de la petición y no registra /health', () => {
+  it('picks the level from the request outcome and does not log /health', () => {
     const { pinoHttp } = buildLoggerParams({ LOG_LEVEL: 'info' }) as {
       pinoHttp: {
         customLogLevel: (req: unknown, res: { statusCode: number }, error?: Error) => string;

@@ -24,13 +24,13 @@ export class CreateUserDto {
   @Length(2, 120)
   fullName: string;
 
-  /** Solo SUPERVISOR o STAFF: la API no crea administradores. */
-  @IsIn(STAFF_ROLES, { message: 'El rol debe ser SUPERVISOR o STAFF' })
+  /** SUPERVISOR or STAFF only: the API does not create administrators. */
+  @IsIn(STAFF_ROLES, { message: 'The role must be SUPERVISOR or STAFF' })
   role: StaffRole;
 
   @Transform(upper)
   @IsString()
-  @Matches(/^[A-Z0-9]{3,12}$/, { message: 'El código debe tener de 3 a 12 letras o números' })
+  @Matches(/^[A-Z0-9]{3,12}$/, { message: 'The code must be 3 to 12 letters or numbers' })
   staffCode: string;
 
   @IsSecurePin()
@@ -51,15 +51,15 @@ export class UpdateUserDto {
   fullName?: string;
 
   @IsOptional()
-  @IsIn(STAFF_ROLES, { message: 'El rol debe ser SUPERVISOR o STAFF' })
+  @IsIn(STAFF_ROLES, { message: 'The role must be SUPERVISOR or STAFF' })
   role?: StaffRole;
 
-  /** false desactiva la cuenta y cierra todas sus sesiones al instante. */
+  /** false deactivates the account and closes all its sessions instantly. */
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
-  /** Reemplaza las áreas actuales por estas. */
+  /** Replaces the current departments with these. */
   @IsOptional()
   @IsArray()
   @ArrayUnique()

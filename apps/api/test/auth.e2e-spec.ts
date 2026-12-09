@@ -9,9 +9,9 @@ import {
   TestContext,
 } from './helpers';
 
-const ADMIN = { email: 'admin@hospital.test', password: 'contrasena-de-prueba-larga' };
+const ADMIN = { email: 'admin@hospital.test', password: 'long-test-password' };
 
-describe('Autenticación (e2e)', () => {
+describe('Authentication (e2e)', () => {
   let ctx: TestContext;
   let emergenciasId: string;
   let staffId: string;
@@ -22,7 +22,7 @@ describe('Autenticación (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(ctx.db);
-    emergenciasId = await createDepartment(ctx.db, 'Emergencias');
+    emergenciasId = await createDepartment(ctx.db, 'Emergency');
     staffId = await createStaff(ctx.db, {
       code: 'ENF001',
       pin: '2580',
@@ -35,8 +35,8 @@ describe('Autenticación (e2e)', () => {
     await ctx.app.close();
   });
 
-  describe('login del personal', () => {
-    it('devuelve un token y los datos básicos, sin hashes', async () => {
+  describe('staff login', () => {
+    it('returns a token and basic data, without hashes', async () => {
       const response = await ctx
         .http()
         .post('/auth/staff/login')
@@ -51,7 +51,7 @@ describe('Autenticación (e2e)', () => {
       expect(JSON.stringify(response.body)).not.toMatch(/hash|\$argon2/i);
     });
 
-    it('criterio 3: código inexistente, inactivo, bloqueado o PIN incorrecto dan el mismo 401', async () => {
+    it('criterion 3: unknown code, inactive, locked or wrong PIN all give the same 401', async () => {
       await createStaff(ctx.db, { code: 'INA001', pin: '2580' });
       await ctx.db.query(`UPDATE users SET is_active = false WHERE staff_code = 'INA001'`);
       await createStaff(ctx.db, { code: 'BLQ001', pin: '2580' });
@@ -72,10 +72,10 @@ describe('Autenticación (e2e)', () => {
       }
 
       expect(new Set(bodies.map((body) => JSON.stringify(body))).size).toBe(1);
-      expect(bodies[0]).toMatchObject({ message: 'Credenciales inválidas' });
+      expect(bodies[0]).toMatchObject({ message: 'Invalid credentials' });
     });
 
-    it('criterio 4: al quinto PIN incorrecto bloquea la cuenta, aunque luego use el PIN correcto', async () => {
+    it('criterion 4: the fifth wrong PIN locks the account, even if the correct PIN is used afterwards', async () => {
       for (let i = 0; i < 5; i++) {
         await ctx
           .http()
@@ -97,7 +97,7 @@ describe('Autenticación (e2e)', () => {
       expect(row.locked).toBe(true);
     });
 
-    it('criterio 4: un login correcto reinicia el contador de intentos', async () => {
+    it('criterion 4: a successful login resets the attempt counter', async () => {
       const wrong = () =>
         ctx.http().post('/auth/staff/login').send({ staffCode: 'ENF001', pin: '9999' });
 
@@ -105,11 +105,11 @@ describe('Autenticación (e2e)', () => {
       await loginStaff(ctx, 'ENF001', '2580');
       for (let i = 0; i < 4; i++) await wrong().expect(401);
 
-      // 8 fallos en total pero nunca 5 seguidos: sigue pudiendo entrar.
+      // 8 failures in total but never 5 in a row: can still sign in.
       await loginStaff(ctx, 'ENF001', '2580');
     });
 
-    it('cuenta bien los intentos aunque lleguen en paralelo (UPDATE atómico)', async () => {
+    it('counts attempts correctly even when they arrive in parallel (atomic UPDATE)', async () => {
       await Promise.all(
         Array.from({ length: 4 }, () =>
           ctx.http().post('/auth/staff/login').send({ staffCode: 'ENF001', pin: '9999' }),
@@ -123,7 +123,7 @@ describe('Autenticación (e2e)', () => {
       expect(row.failed_login_attempts).toBe(4);
     });
 
-    it('criterio 7: rechaza campos extra en el body', async () => {
+    it('criterion 7: rejects extra fields in the body', async () => {
       await ctx
         .http()
         .post('/auth/staff/login')
@@ -132,8 +132,8 @@ describe('Autenticación (e2e)', () => {
     });
   });
 
-  describe('login del admin', () => {
-    it('acepta el email sin importar mayúsculas', async () => {
+  describe('admin login', () => {
+    it('accepts the email regardless of case', async () => {
       const response = await ctx
         .http()
         .post('/auth/admin/login')
@@ -143,7 +143,7 @@ describe('Autenticación (e2e)', () => {
       expect(response.body).toMatchObject({ user: { role: 'ADMIN' } });
     });
 
-    it('el personal no puede entrar por el login de admin', async () => {
+    it('staff cannot sign in through the admin login', async () => {
       await ctx
         .http()
         .post('/auth/admin/login')
@@ -152,25 +152,25 @@ describe('Autenticación (e2e)', () => {
     });
   });
 
-  describe('sesión', () => {
-    it('criterio 1: sin token responde 401', async () => {
+  describe('session', () => {
+    it('criterion 1: without a token responds 401', async () => {
       await ctx.http().get('/auth/me').expect(401);
       await ctx.http().get('/admin/users').expect(401);
     });
 
-    it('rechaza un token manipulado', async () => {
+    it('rejects a tampered token', async () => {
       const token = await loginStaff(ctx, 'ENF001', '2580');
       const [header, payload] = token.split('.');
 
       await ctx
         .http()
         .get('/auth/me')
-        .set('Authorization', `Bearer ${header}.${payload}.firma-falsa`)
+        .set('Authorization', `Bearer ${header}.${payload}.fake-signature`)
         .expect(401);
     });
 
-    it('/auth/me devuelve el perfil con solo las áreas activas', async () => {
-      const uciId = await createDepartment(ctx.db, 'UCI');
+    it('/auth/me returns the profile with only active departments', async () => {
+      const uciId = await createDepartment(ctx.db, 'ICU');
       await ctx.db.query(
         'INSERT INTO department_members (user_id, department_id) VALUES ($1, $2)',
         [staffId, uciId],
@@ -186,16 +186,16 @@ describe('Autenticación (e2e)', () => {
 
       expect(response.body).toEqual({
         id: staffId,
-        fullName: 'Persona ENF001',
+        fullName: 'Person ENF001',
         role: 'STAFF',
         staffCode: 'ENF001',
         email: null,
         isActive: true,
-        departments: [{ id: emergenciasId, name: 'Emergencias' }],
+        departments: [{ id: emergenciasId, name: 'Emergency' }],
       });
     });
 
-    it('criterio 6: logout invalida todos los tokens de la persona', async () => {
+    it('criterion 6: logout invalidates all of the person tokens', async () => {
       const pcEnfermeria = await loginStaff(ctx, 'ENF001', '2580');
       const otraPc = await loginStaff(ctx, 'ENF001', '2580');
 
@@ -210,9 +210,9 @@ describe('Autenticación (e2e)', () => {
     });
   });
 
-  describe('autorización', () => {
+  describe('authorization', () => {
     it.each(['STAFF', 'SUPERVISOR'] as const)(
-      'criterio 2: un %s recibe 403 en administración',
+      'criterion 2: a %s gets 403 on administration',
       async (role) => {
         await createStaff(ctx.db, { code: 'ROL001', pin: '2580', role });
         const token = await loginStaff(ctx, 'ROL001', '2580');
@@ -223,15 +223,15 @@ describe('Autenticación (e2e)', () => {
       },
     );
 
-    it('el admin sí entra a administración', async () => {
+    it('the admin can access administration', async () => {
       const token = await loginAdmin(ctx, ADMIN.email, ADMIN.password);
 
       await ctx.http().get('/admin/users').set('Authorization', `Bearer ${token}`).expect(200);
     });
 
-    it('un cambio de rol aplica de inmediato, sin esperar a que venza el token', async () => {
+    it('a role change applies immediately, without waiting for the token to expire', async () => {
       const token = await loginStaff(ctx, 'ENF001', '2580');
-      // El token no lleva el rol: el guard lo lee de la base en cada petición.
+      // The token does not carry the role: the guard reads it from the database on every request.
       await ctx.db.query(`UPDATE users SET role = 'SUPERVISOR' WHERE id = $1`, [staffId]);
 
       const response = await ctx

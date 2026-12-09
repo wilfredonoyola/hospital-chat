@@ -29,7 +29,7 @@ export class UpdateDepartmentDto {
   @MaxLength(255)
   description?: string;
 
-  /** Un área no se borra: se desactiva y deja de aparecer en el chat. */
+  /** A department is not deleted: it is deactivated and stops appearing in the chat. */
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;

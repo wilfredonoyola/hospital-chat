@@ -2,13 +2,13 @@ import { BadRequestException } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 
 /**
- * Cursor opaco para paginar hacia atrás: la posición del último mensaje de la
- * página (fecha exacta + id como desempate). La fecha va como texto de
- * Postgres para conservar los microsegundos, que un Date de JavaScript pierde.
+ * Opaque cursor for paginating backwards: the position of the last message on
+ * the page (exact timestamp + id as tie-breaker). The timestamp is Postgres
+ * text to keep the microseconds that a JavaScript Date loses.
  *
- * Por qué cursor y no OFFSET: con OFFSET la base lee y descarta todas las
- * filas anteriores (más lento cuanto más atrás), y si llegan mensajes nuevos
- * entre páginas, se repiten o se saltan mensajes.
+ * Why a cursor and not OFFSET: with OFFSET the database reads and discards all
+ * previous rows (slower the further back you go), and if new messages arrive
+ * between pages, messages get repeated or skipped.
  */
 export interface MessageCursor {
   createdAt: string;
@@ -24,7 +24,7 @@ export function encodeCursor(cursor: MessageCursor): string {
 export function decodeCursor(value: string): MessageCursor {
   const [createdAt, id, ...rest] = Buffer.from(value, 'base64url').toString('utf8').split('|');
   if (rest.length > 0 || !createdAt || !PG_TIMESTAMP.test(createdAt) || !id || !isUUID(id)) {
-    throw new BadRequestException('Cursor inválido');
+    throw new BadRequestException('Invalid cursor');
   }
   return { createdAt, id };
 }

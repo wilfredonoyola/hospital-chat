@@ -1,20 +1,18 @@
 'use client';
 
 /**
- * Límite de error de la ruta /chat (convención de App Router): un error de
- * render no deja la pantalla en blanco, y se puede reintentar sin perder la
- * sesión.
+ * Error boundary for the /chat route (App Router convention): a render error
+ * does not leave a blank screen, and the user can retry without losing the
+ * session.
  */
 export default function ChatError({ reset }: { error: Error; reset: () => void }) {
   return (
     <main className="login-page">
       <div className="login" role="alert">
-        <h1>Algo salió mal</h1>
-        <p className="login__hint">
-          El chat tuvo un problema al mostrarse. Tu sesión sigue abierta.
-        </p>
+        <h1>Something went wrong</h1>
+        <p className="login__hint">The chat had a problem rendering. Your session is still open.</p>
         <button type="button" onClick={reset}>
-          Reintentar
+          Try again
         </button>
       </div>
     </main>

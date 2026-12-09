@@ -1,11 +1,11 @@
 import type { TestContext } from './helpers';
 
 /**
- * Archivo aparte: necesita un límite bajo y la configuración se valida una
- * vez al cargar AppModule. Jest aísla los módulos por archivo, así que aquí se
- * fija el límite antes de importar la app.
+ * Separate file: it needs a low limit and the configuration is validated once
+ * when AppModule loads. Jest isolates modules per file, so the limit is set
+ * here before importing the app.
  */
-describe('criterio 5: rate limit en login (e2e)', () => {
+describe('criterion 5: login rate limit (e2e)', () => {
   let ctx: TestContext;
 
   beforeAll(async () => {
@@ -18,7 +18,7 @@ describe('criterio 5: rate limit en login (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('responde 429 al superar el límite por IP; cada endpoint de login lleva su propio contador', async () => {
+  it('responds 429 when exceeding the per-IP limit; each login endpoint has its own counter', async () => {
     const attempt = () =>
       ctx.http().post('/auth/staff/login').send({ staffCode: 'ENF001', pin: '9999' });
 
@@ -31,7 +31,7 @@ describe('criterio 5: rate limit en login (e2e)', () => {
       .expect(401);
   });
 
-  it('no limita el resto de la API', async () => {
+  it('does not limit the rest of the API', async () => {
     for (let i = 0; i < 5; i++) await ctx.http().get('/health').expect(200);
   });
 });

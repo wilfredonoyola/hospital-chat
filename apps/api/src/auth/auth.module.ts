@@ -23,11 +23,11 @@ import { UserCredentialsRepository } from './user-credentials.repository';
       useFactory: (config: ConfigService<Env, true>) => ({
         secret: config.get('JWT_SECRET', { infer: true }),
         signOptions: { algorithm: 'HS256', issuer: 'hospital-chat-api' },
-        // Fijar el algoritmo evita ataques de confusión de algoritmo (alg: none, RS/HS).
+        // Pinning the algorithm prevents algorithm confusion attacks (alg: none, RS/HS).
         verifyOptions: { algorithms: ['HS256'], issuer: 'hospital-chat-api' },
       }),
     }),
-    // Solo se aplica donde se usa ThrottlerGuard (los endpoints de login).
+    // Only applies where ThrottlerGuard is used (the login endpoints).
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => [
@@ -44,7 +44,7 @@ import { UserCredentialsRepository } from './user-credentials.repository';
     AuthService,
     SessionService,
     UserCredentialsRepository,
-    // El orden importa: autenticación antes que autorización.
+    // Order matters: authentication before authorization.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

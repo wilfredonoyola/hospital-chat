@@ -1,8 +1,8 @@
 import type { TestContext } from './helpers';
 
 /**
- * Archivo aparte: necesita un statement_timeout bajo, y la configuración se
- * valida al cargar AppModule (como la prueba del rate limit).
+ * Separate file: it needs a low statement_timeout, and the configuration is
+ * validated when AppModule loads (like the rate limit test).
  */
 describe('statement_timeout (e2e)', () => {
   let ctx: TestContext;
@@ -17,7 +17,7 @@ describe('statement_timeout (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('una consulta que excede el límite se cancela en la base en lugar de retener la conexión', async () => {
+  it('a query over the limit is cancelled in the database instead of holding the connection', async () => {
     const started = Date.now();
 
     await expect(ctx.db.query('SELECT pg_sleep(2)')).rejects.toMatchObject({
@@ -26,7 +26,7 @@ describe('statement_timeout (e2e)', () => {
     expect(Date.now() - started).toBeLessThan(1500);
   });
 
-  it('la conexión queda libre para la siguiente petición', async () => {
+  it('the connection is free for the next request', async () => {
     await ctx.http().get('/health').expect(200);
   });
 });

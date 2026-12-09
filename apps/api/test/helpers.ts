@@ -11,11 +11,11 @@ export interface TestContext {
   app: INestApplication<App>;
   db: DataSource;
   http: () => ReturnType<typeof request>;
-  /** URL base cuando la app escucha en un puerto real (necesario para Socket.IO). */
+  /** Base URL when the app listens on a real port (needed for Socket.IO). */
   url: string;
 }
 
-/** Levanta la app real (mismos módulos y configuración HTTP que producción) contra la base de pruebas. */
+/** Boots the real app (same modules and HTTP config as production) against the test database. */
 export async function createTestApp(options: { listen?: boolean } = {}): Promise<TestContext> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
@@ -58,7 +58,7 @@ export async function createStaff(
   const [row] = await db.query<Array<{ id: string }>>(
     `INSERT INTO users (full_name, role, staff_code, pin_hash)
      VALUES ($1, $2, $3, $4) RETURNING id`,
-    [`Persona ${data.code}`, data.role ?? 'STAFF', data.code, await hasher.hash(data.pin)],
+    [`Person ${data.code}`, data.role ?? 'STAFF', data.code, await hasher.hash(data.pin)],
   );
   for (const departmentId of data.departmentIds ?? []) {
     await db.query('INSERT INTO department_members (user_id, department_id) VALUES ($1, $2)', [

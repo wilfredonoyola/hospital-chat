@@ -11,16 +11,16 @@ vi.mock('@/lib/api', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args
 
 const existing: MessageView = {
   id: 'm1',
-  departmentId: 'emergencias',
-  body: 'anterior',
+  departmentId: 'emergency',
+  body: 'older',
   priority: 'NORMAL',
   createdAt: '2026-11-12T08:00:00.000Z',
   author: { id: 'carla', fullName: 'Carla Rivas', role: 'SUPERVISOR' },
 };
 
-describe('useSendMessage (envío optimista)', () => {
+describe('useSendMessage (optimistic send)', () => {
   let queryClient: QueryClient;
-  const key = queryKeys.messages('emergencias');
+  const key = queryKeys.messages('emergency');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -41,16 +41,16 @@ describe('useSendMessage (envío optimista)', () => {
     });
   });
 
-  it('muestra el mensaje al instante como pendiente y lo reemplaza por el confirmado', async () => {
+  it('shows the message instantly as pending and replaces it with the confirmed one', async () => {
     let resolve: (value: MessageView) => void = () => undefined;
     apiFetch.mockReturnValue(new Promise<MessageView>((r) => (resolve = r)));
-    const { result } = renderHook(() => useSendMessage('emergencias'), { wrapper });
+    const { result } = renderHook(() => useSendMessage('emergency'), { wrapper });
 
-    act(() => result.current.mutate({ body: '  Cama 4 lista  ' }));
+    act(() => result.current.mutate({ body: '  Bed 4 ready  ' }));
 
     await waitFor(() => expect(newestItems()).toHaveLength(2));
     expect(newestItems()[0]).toMatchObject({
-      body: 'Cama 4 lista',
+      body: 'Bed 4 ready',
       pending: true,
       author: { id: 'ana', fullName: 'Ana Martínez' },
     });
@@ -58,7 +58,7 @@ describe('useSendMessage (envío optimista)', () => {
     const confirmed = {
       ...existing,
       id: 'm2',
-      body: 'Cama 4 lista',
+      body: 'Bed 4 ready',
       createdAt: '2026-11-12T08:01:00.000Z',
     };
     await act(() => {
@@ -70,28 +70,28 @@ describe('useSendMessage (envío optimista)', () => {
     expect(newestItems()[0].pending).toBeUndefined();
   });
 
-  it('si el envío falla, quita el optimista y deja el canal como estaba', async () => {
-    apiFetch.mockRejectedValue(new Error('No tienes acceso a esta área'));
-    const { result } = renderHook(() => useSendMessage('emergencias'), { wrapper });
+  it('if sending fails, it removes the optimistic message and leaves the channel as it was', async () => {
+    apiFetch.mockRejectedValue(new Error('You do not have access to this department'));
+    const { result } = renderHook(() => useSendMessage('emergency'), { wrapper });
 
     await act(async () => {
-      await expect(result.current.mutateAsync({ body: 'hola' })).rejects.toThrow(
-        'No tienes acceso a esta área',
+      await expect(result.current.mutateAsync({ body: 'hello' })).rejects.toThrow(
+        'You do not have access to this department',
       );
     });
 
     expect(newestItems()).toEqual([existing]);
   });
 
-  it('envía al endpoint del área con el cuerpo tal cual (el servidor recorta y valida)', async () => {
+  it('sends to the department endpoint with the body as-is (the server trims and validates)', async () => {
     apiFetch.mockResolvedValue({ ...existing, id: 'm2' });
-    const { result } = renderHook(() => useSendMessage('emergencias'), { wrapper });
+    const { result } = renderHook(() => useSendMessage('emergency'), { wrapper });
 
-    await act(() => result.current.mutateAsync({ body: 'hola', priority: 'NORMAL' }));
+    await act(() => result.current.mutateAsync({ body: 'hello', priority: 'NORMAL' }));
 
-    expect(apiFetch).toHaveBeenCalledWith('/departments/emergencias/messages', {
+    expect(apiFetch).toHaveBeenCalledWith('/departments/emergency/messages', {
       method: 'POST',
-      body: JSON.stringify({ body: 'hola', priority: 'NORMAL' }),
+      body: JSON.stringify({ body: 'hello', priority: 'NORMAL' }),
     });
   });
 });

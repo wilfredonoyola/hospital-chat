@@ -7,7 +7,7 @@ import type { ChannelCache } from './messages-cache';
 import { queryKeys } from './queries';
 import { useChatSocket } from './use-chat-socket';
 
-/** Socket falso: registra handlers y permite disparar eventos del servidor. */
+/** Fake socket: records handlers and lets tests fire server events. */
 class FakeSocket {
   connected = false;
   private handlers = new Map<string, Array<(...args: unknown[]) => void>>();
@@ -29,11 +29,11 @@ class FakeSocket {
 let socket: FakeSocket;
 vi.mock('socket.io-client', () => ({ io: vi.fn(() => socket) }));
 
-function message(id: string, departmentId = 'emergencias'): MessageView {
+function message(id: string, departmentId = 'emergency'): MessageView {
   return {
     id,
     departmentId,
-    body: `mensaje ${id}`,
+    body: `message ${id}`,
     priority: 'NORMAL',
     createdAt: '2026-11-12T08:00:00.000Z',
     author: { id: 'carla', fullName: 'Carla Rivas', role: 'SUPERVISOR' },
@@ -57,48 +57,48 @@ describe('useChatSocket', () => {
     });
   });
 
-  it('al conectar queda en línea y se une a la sala del área activa', async () => {
-    const { result } = renderHook(() => useChatSocket('emergencias'), { wrapper });
+  it('on connect it goes online and joins the active department room', async () => {
+    const { result } = renderHook(() => useChatSocket('emergency'), { wrapper });
     expect(result.current.status).toBe('connecting');
 
     act(() => socket.serverEmits('connect'));
 
     expect(result.current.status).toBe('online');
     expect(socket.emitWithAck).toHaveBeenCalledWith('department:join', {
-      departmentId: 'emergencias',
+      departmentId: 'emergency',
     });
     await waitFor(() => expect(result.current.joinError).toBeNull());
   });
 
-  it('un mensaje nuevo entra a la caché del área, sin duplicarse', () => {
-    queryClient.setQueryData<ChannelCache>(queryKeys.messages('emergencias'), {
-      pages: [{ items: [], nextCursor: 'cursor-anterior' }],
+  it('a new message enters the department cache without duplication', () => {
+    queryClient.setQueryData<ChannelCache>(queryKeys.messages('emergency'), {
+      pages: [{ items: [], nextCursor: 'older-cursor' }],
       pageParams: [null],
     });
-    renderHook(() => useChatSocket('emergencias'), { wrapper });
+    renderHook(() => useChatSocket('emergency'), { wrapper });
 
     act(() => {
       socket.serverEmits('message:new', message('m1'));
       socket.serverEmits('message:new', message('m1'));
     });
 
-    expect(queryClient.getQueryData(queryKeys.messages('emergencias'))).toEqual({
-      pages: [{ items: [message('m1')], nextCursor: 'cursor-anterior' }],
+    expect(queryClient.getQueryData(queryKeys.messages('emergency'))).toEqual({
+      pages: [{ items: [message('m1')], nextCursor: 'older-cursor' }],
       pageParams: [null],
     });
   });
 
-  it('no crea una caché parcial para un canal que todavía no se cargó', () => {
-    renderHook(() => useChatSocket('emergencias'), { wrapper });
+  it('does not create a partial cache for a channel that has not loaded yet', () => {
+    renderHook(() => useChatSocket('emergency'), { wrapper });
 
-    act(() => socket.serverEmits('message:new', message('m1', 'uci')));
+    act(() => socket.serverEmits('message:new', message('m1', 'icu')));
 
-    expect(queryClient.getQueryData(queryKeys.messages('uci'))).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.messages('icu'))).toBeUndefined();
   });
 
-  it('al reconectar vuelve a leer los mensajes por HTTP, pero no en la primera conexión', () => {
+  it('on reconnect it re-reads messages over HTTP, but not on the first connection', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useChatSocket('emergencias'), { wrapper });
+    const { result } = renderHook(() => useChatSocket('emergency'), { wrapper });
 
     act(() => socket.serverEmits('connect'));
     expect(invalidate).not.toHaveBeenCalled();
@@ -110,43 +110,48 @@ describe('useChatSocket', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['messages'] });
   });
 
-  it('avisa si no pudo unirse a la sala', async () => {
-    socket.emitWithAck.mockResolvedValue({ ok: false, message: 'No tienes acceso a esta área' });
-    const { result } = renderHook(() => useChatSocket('emergencias'), { wrapper });
+  it('warns if it could not join the room', async () => {
+    socket.emitWithAck.mockResolvedValue({
+      ok: false,
+      message: 'You do not have access to this department',
+    });
+    const { result } = renderHook(() => useChatSocket('emergency'), { wrapper });
 
     act(() => socket.serverEmits('connect'));
 
-    await waitFor(() => expect(result.current.joinError).toBe('No tienes acceso a esta área'));
+    await waitFor(() =>
+      expect(result.current.joinError).toBe('You do not have access to this department'),
+    );
   });
 
-  it('al cambiar de área sale de la anterior y entra a la nueva', () => {
+  it('when switching departments it leaves the previous room and joins the new one', () => {
     const { rerender } = renderHook(({ id }) => useChatSocket(id), {
       wrapper,
-      initialProps: { id: 'emergencias' },
+      initialProps: { id: 'emergency' },
     });
     act(() => socket.serverEmits('connect'));
     socket.emitWithAck.mockClear();
 
-    rerender({ id: 'uci' });
+    rerender({ id: 'icu' });
 
     expect(socket.emitWithAck).toHaveBeenNthCalledWith(1, 'department:leave', {
-      departmentId: 'emergencias',
+      departmentId: 'emergency',
     });
     expect(socket.emitWithAck).toHaveBeenNthCalledWith(2, 'department:join', {
-      departmentId: 'uci',
+      departmentId: 'icu',
     });
   });
 
-  it('si el servidor invalida la sesión, se cierra la sesión local', () => {
-    renderHook(() => useChatSocket('emergencias'), { wrapper });
+  it('if the server invalidates the session, the local session is closed', () => {
+    renderHook(() => useChatSocket('emergency'), { wrapper });
 
-    act(() => socket.serverEmits('session:invalid', 'La sesión ya no es válida'));
+    act(() => socket.serverEmits('session:invalid', 'The session is no longer valid'));
 
     expect(useSession.getState().token).toBeNull();
   });
 
-  it('cierra el socket al desmontar', () => {
-    const { unmount } = renderHook(() => useChatSocket('emergencias'), { wrapper });
+  it('closes the socket on unmount', () => {
+    const { unmount } = renderHook(() => useChatSocket('emergency'), { wrapper });
 
     unmount();
 

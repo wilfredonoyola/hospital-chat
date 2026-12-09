@@ -19,28 +19,28 @@ function run(exception: QueryFailedError) {
 }
 
 describe('DatabaseExceptionFilter', () => {
-  it('traduce un UNIQUE conocido a 409 con un mensaje claro', () => {
+  it('translates a known UNIQUE into 409 with a clear message', () => {
     const result = run(pgError({ code: '23505', constraint: 'users_staff_code_unique' }));
 
     expect(result.status).toBe(409);
-    expect(result.body.message).toBe('Ya existe una persona con ese código');
+    expect(result.body.message).toBe('A person with that code already exists');
   });
 
-  it('traduce una llave foránea a 400', () => {
+  it('translates a foreign key into 400', () => {
     const result = run(pgError({ code: '23503', constraint: 'department_members_department_fk' }));
 
     expect(result.status).toBe(400);
-    expect(result.body.message).toBe('Alguna de las áreas indicadas no existe');
+    expect(result.body.message).toBe('One of the given departments does not exist');
   });
 
-  it('usa un mensaje genérico para restricciones sin traducción', () => {
+  it('uses a generic message for untranslated constraints', () => {
     const result = run(pgError({ code: '23514', constraint: 'users_credentials_match_role' }));
 
     expect(result.status).toBe(400);
-    expect(result.body.message).toBe('Los datos no cumplen las reglas');
+    expect(result.body.message).toBe('The data does not meet the rules');
   });
 
-  it('no expone el error de la base cuando no es una restricción, pero lo registra', () => {
+  it('does not expose the database error when it is not a constraint, but logs it', () => {
     const logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const exception = pgError({ code: 'XX000' });
     exception.message = 'canceling statement due to timeout';
@@ -53,10 +53,10 @@ describe('DatabaseExceptionFilter', () => {
     logError.mockRestore();
   });
 
-  it('una consulta cancelada por statement_timeout responde 503 (reintentable)', () => {
+  it('a query cancelled by statement_timeout responds 503 (retryable)', () => {
     const result = run(pgError({ code: '57014' }));
 
     expect(result.status).toBe(503);
-    expect(result.body.message).toMatch(/Inténtalo de nuevo/);
+    expect(result.body.message).toMatch(/Try again/);
   });
 });

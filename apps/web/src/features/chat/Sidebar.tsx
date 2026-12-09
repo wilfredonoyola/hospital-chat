@@ -5,12 +5,12 @@ import { Avatar } from './Avatar';
 import type { ConnectionStatus } from './use-chat-socket';
 
 const STATUS_LABEL = {
-  connecting: 'Conectando…',
-  online: 'En línea',
-  offline: 'Sin conexión: reintentando',
+  connecting: 'Connecting…',
+  online: 'Online',
+  offline: 'Offline: retrying',
 } as const;
 
-const ROLE_LABEL = { ADMIN: 'Admin', SUPERVISOR: 'Supervisor', STAFF: 'Personal' } as const;
+const ROLE_LABEL = { ADMIN: 'Admin', SUPERVISOR: 'Supervisor', STAFF: 'Staff' } as const;
 
 interface SidebarProps {
   user: { id: string; fullName: string; role: Role };
@@ -40,12 +40,12 @@ export function Sidebar({
         <span className="brand__name">Hospital Chat</span>
       </div>
 
-      <nav aria-label="Áreas" className="sidebar__nav">
-        <h2 className="sidebar__title">Mis áreas</h2>
-        {loading && <p className="empty">Cargando…</p>}
+      <nav aria-label="Departments" className="sidebar__nav">
+        <h2 className="sidebar__title">My departments</h2>
+        {loading && <p className="empty">Loading…</p>}
         {!loading && departments.length === 0 && (
           <p className="empty">
-            No perteneces a ningún área. Pide a un administrador que te asigne.
+            You do not belong to any department. Ask an administrator to assign you.
           </p>
         )}
         <ul>
@@ -77,8 +77,8 @@ export function Sidebar({
           type="button"
           className="sidebar__logout"
           onClick={onLogout}
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
+          aria-label="Sign out"
+          title="Sign out"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path

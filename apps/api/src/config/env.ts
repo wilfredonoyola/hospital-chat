@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Variables de entorno de la API. Se validan una sola vez al arrancar:
- * si falta algo o está mal, el proceso no levanta (fail fast) en lugar de
- * fallar a mitad de una petición en producción.
+ * API environment variables. Validated once at startup: if something is
+ * missing or wrong, the process does not start (fail fast) instead of
+ * failing in the middle of a request in production.
  */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -21,15 +21,15 @@ export const envSchema = z.object({
         .filter(Boolean),
     ),
 
-  // Saltos de proxy de confianza (App Service / Front Door = 1). Con 0, req.ip es
-  // la IP del socket; detrás de un proxy sería siempre la del balanceador y el
-  // rate limit trataría a todo el mundo como un solo cliente.
+  // Trusted proxy hops (App Service / Front Door = 1). With 0, req.ip is the
+  // socket IP; behind a proxy it would always be the load balancer's and the
+  // rate limit would treat everyone as a single client.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
-  JWT_SECRET: z.string().min(32, 'debe tener al menos 32 caracteres'),
-  // Sesiones cortas: el personal usa PCs compartidas (ver docs/amenazas.md, A4).
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  // Short sessions: staff use shared PCs (see docs/threats.md, A4).
   JWT_TTL_SECONDS: z.coerce.number().int().positive().default(1800),
 
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
@@ -45,7 +45,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     const problems = result.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
       .join('\n');
-    throw new Error(`Variables de entorno inválidas:\n${problems}`);
+    throw new Error(`Invalid environment variables:\n${problems}`);
   }
   return result.data;
 }

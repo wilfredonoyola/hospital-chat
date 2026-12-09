@@ -11,7 +11,7 @@ describe('GET /health (e2e, Postgres real)', () => {
     await ctx.app.close();
   });
 
-  it('responde 200 sin token con la base de datos arriba', async () => {
+  it('responds 200 without a token with the database up', async () => {
     const response = await ctx.http().get('/health').expect(200);
 
     expect(response.body).toMatchObject({
@@ -20,7 +20,7 @@ describe('GET /health (e2e, Postgres real)', () => {
     });
   });
 
-  it('aplica los headers de seguridad de helmet', async () => {
+  it('applies helmet security headers', async () => {
     const response = await ctx.http().get('/health');
 
     expect(response.headers['x-content-type-options']).toBe('nosniff');
@@ -28,12 +28,9 @@ describe('GET /health (e2e, Postgres real)', () => {
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
-  it('solo permite CORS a los orígenes configurados', async () => {
+  it('only allows CORS for configured origins', async () => {
     const allowed = await ctx.http().get('/health').set('Origin', 'http://localhost:3000');
-    const blocked = await ctx
-      .http()
-      .get('/health')
-      .set('Origin', 'https://sitio-malicioso.example');
+    const blocked = await ctx.http().get('/health').set('Origin', 'https://malicious-site.example');
 
     expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3000');
     expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
@@ -51,7 +48,7 @@ describe('Correlation ID (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('toda respuesta trae X-Request-Id, también los errores', async () => {
+  it('every response carries X-Request-Id, errors included', async () => {
     const ok = await ctx.http().get('/health');
     const unauthorized = await ctx.http().get('/auth/me');
 
@@ -61,9 +58,9 @@ describe('Correlation ID (e2e)', () => {
     expect(ok.headers['x-request-id']).not.toBe(unauthorized.headers['x-request-id']);
   });
 
-  it('respeta el id que manda un proxy (Front Door) y descarta uno inválido', async () => {
+  it('keeps the id sent by a proxy (Front Door) and discards an invalid one', async () => {
     const forwarded = await ctx.http().get('/health').set('X-Request-Id', 'front-door-abc12345');
-    const invalid = await ctx.http().get('/health').set('X-Request-Id', 'no válido {}');
+    const invalid = await ctx.http().get('/health').set('X-Request-Id', 'not valid {}');
 
     expect(forwarded.headers['x-request-id']).toBe('front-door-abc12345');
     expect(invalid.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);

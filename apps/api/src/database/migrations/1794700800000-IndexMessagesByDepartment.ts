@@ -1,14 +1,14 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * Índice para leer el canal de un área: filtra por department_id y ya viene
- * ordenado como lo pide la consulta (created_at DESC, id DESC), así Postgres
- * lee solo las filas de la página en lugar de recorrer y ordenar el área.
- * Medición antes y después: docs/rendimiento/fase-5-indice-mensajes.md
+ * Index for reading a department channel: filters by department_id and is
+ * already sorted the way the query asks (created_at DESC, id DESC), so Postgres
+ * reads only the page rows instead of scanning and sorting the department.
+ * Before/after measurement: docs/performance/phase-5-message-index.md
  *
- * CONCURRENTLY: no bloquea las escrituras mientras se construye (en
- * producción la tabla sigue recibiendo mensajes). No puede correr dentro de
- * una transacción, por eso transaction = false.
+ * CONCURRENTLY: does not block writes while building (in production the
+ * table keeps receiving messages). It cannot run inside a transaction,
+ * hence transaction = false.
  */
 export class IndexMessagesByDepartment1794700800000 implements MigrationInterface {
   name = 'IndexMessagesByDepartment1794700800000';
@@ -22,11 +22,11 @@ export class IndexMessagesByDepartment1794700800000 implements MigrationInterfac
   }
 
   /**
-   * Sin CONCURRENTLY: TypeORM siempre envuelve el revert en una transacción
-   * (ignora transaction = false al deshacer) y DROP INDEX CONCURRENTLY no
-   * puede correr dentro de una. Borrar un índice es casi instantáneo; el lock
-   * es breve. Si la tabla estuviera muy cargada, se revierte a mano con
-   * DROP INDEX CONCURRENTLY y se borra la fila de la tabla migrations.
+   * No CONCURRENTLY: TypeORM always wraps the revert in a transaction
+   * (it ignores transaction = false when reverting) and DROP INDEX CONCURRENTLY
+   * cannot run inside one. Dropping an index is almost instant; the lock is
+   * brief. If the table were under heavy load, revert by hand with
+   * DROP INDEX CONCURRENTLY and delete the row from the migrations table.
    */
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP INDEX IF EXISTS messages_department_created_idx`);

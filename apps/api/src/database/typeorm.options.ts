@@ -2,20 +2,20 @@ import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
 
 export interface DatabaseLimits {
-  /** Tope de conexiones del pool por instancia de la API. */
+  /** Pool connection cap per API instance. */
   poolMax: number;
-  /** Una consulta que tarde más se cancela en el servidor (no retiene la conexión). */
+  /** A query that takes longer is cancelled on the server (it does not hold the connection). */
   statementTimeoutMs: number;
 }
 
 const DEFAULT_LIMITS: DatabaseLimits = { poolMax: 10, statementTimeoutMs: 5000 };
 
 /**
- * Opciones compartidas por la app (TypeOrmModule) y por la CLI de migraciones
- * (data-source.ts), para que ambas vean exactamente las mismas entidades.
+ * Options shared by the app (TypeOrmModule) and the migrations CLI
+ * (data-source.ts), so both see exactly the same entities.
  *
- * `synchronize` está apagado siempre: el esquema solo cambia con migraciones
- * revisadas en un Pull Request.
+ * `synchronize` is always off: the schema only changes through migrations
+ * reviewed in a Pull Request.
  */
 export function buildTypeOrmOptions(
   databaseUrl: string,
@@ -28,13 +28,13 @@ export function buildTypeOrmOptions(
     migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
     synchronize: false,
     migrationsRun: false,
-    // Cada migración en su propia transacción: permite migraciones sin
-    // transacción (CREATE INDEX CONCURRENTLY) y que una falla no revierta las anteriores.
+    // Each migration in its own transaction: allows non-transactional migrations
+    // (CREATE INDEX CONCURRENTLY) and a failure does not revert the previous ones.
     migrationsTransactionMode: 'each',
     extra: {
       max: limits.poolMax,
       statement_timeout: limits.statementTimeoutMs,
-      // Esperar una conexión libre tampoco puede ser infinito.
+      // Waiting for a free connection cannot be infinite either.
       connectionTimeoutMillis: limits.statementTimeoutMs,
     },
   };

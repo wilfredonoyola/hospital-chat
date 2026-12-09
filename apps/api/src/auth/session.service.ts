@@ -5,14 +5,14 @@ import { UserCredentialsRepository } from './user-credentials.repository';
 
 export interface AuthSession {
   user: AuthUser;
-  /** Versión de sesión con la que se emitió el token. */
+  /** Session version the token was issued with. */
   version: number;
   expiresAt: Date;
 }
 
 /**
- * Valida un token de acceso. La usan el guard HTTP y el gateway de Socket.IO:
- * una sola implementación, así ningún canal queda con reglas más débiles.
+ * Validates an access token. Used by the HTTP guard and the Socket.IO gateway:
+ * a single implementation, so no channel ends up with weaker rules.
  */
 @Injectable()
 export class SessionService {
@@ -26,12 +26,12 @@ export class SessionService {
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(token);
     } catch {
-      throw new UnauthorizedException('Token inválido o vencido');
+      throw new UnauthorizedException('Invalid or expired token');
     }
 
     const session = await this.credentials.findSessionState(payload.sub);
     if (!session || !session.isActive || session.tokenVersion !== payload.ver) {
-      throw new UnauthorizedException('La sesión ya no es válida');
+      throw new UnauthorizedException('The session is no longer valid');
     }
 
     return {
@@ -41,7 +41,7 @@ export class SessionService {
     };
   }
 
-  /** ¿Sigue vigente una sesión ya autenticada? (logout, desactivación, reset de PIN) */
+  /** Is an already authenticated session still valid? (logout, deactivation, PIN reset) */
   async isStillValid(userId: string, version: number): Promise<boolean> {
     const session = await this.credentials.findSessionState(userId);
     return !!session && session.isActive && session.tokenVersion === version;

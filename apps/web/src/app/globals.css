@@ -84,7 +84,7 @@ button:disabled {
   text-align: center;
 }
 
-/* ---------- Marca ---------- */
+/* ---------- Brand ---------- */
 
 .brand {
   display: flex;
@@ -704,7 +704,7 @@ button:disabled {
   user-select: none;
 }
 
-/* Interruptor: la casilla nativa sigue ahí (accesible), con apariencia de switch. */
+/* Toggle: the native checkbox is still there (accessible), styled as a switch. */
 .composer__urgent input {
   appearance: none;
   position: relative;
@@ -748,14 +748,14 @@ button:disabled {
   box-shadow: 0 6px 18px rgb(14 116 144 / 0.3);
 }
 
-/* ---------- Pantalla de error de /chat ---------- */
+/* ---------- /chat error screen ---------- */
 
 .login-page:has(> .login:only-child) {
   grid-template-columns: 1fr;
   place-items: center;
 }
 
-/* ---------- Celular ---------- */
+/* ---------- Mobile ---------- */
 
 @media (max-width: 860px) {
   .login-page {

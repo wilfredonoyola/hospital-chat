@@ -9,7 +9,7 @@ const PALETTE = [
   '#4338ca',
 ];
 
-/** Iniciales de nombre y primer apellido: "Ana Martínez" → "AM". */
+/** Initials of first name and first surname: "Ana Martínez" → "AM". */
 export function initials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   const first = parts[0]?.[0] ?? '?';
@@ -17,7 +17,7 @@ export function initials(fullName: string): string {
   return (first + last).toUpperCase();
 }
 
-/** Mismo color para la misma persona en cualquier pantalla, sin guardarlo en ningún lado. */
+/** Same color for the same person on any screen, without storing it anywhere. */
 export function avatarColor(seed: string): string {
   let hash = 0;
   for (const char of seed) {

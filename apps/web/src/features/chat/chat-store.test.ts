@@ -2,15 +2,15 @@ import { useSession } from '@/lib/session-store';
 import { useChatStore } from './chat-store';
 
 describe('chat-store', () => {
-  it('al cerrar sesión borra los borradores y el área activa (PC compartida)', () => {
+  it('on sign-out it clears drafts and the active department (shared PC)', () => {
     useSession.getState().signIn({
       accessToken: 'jwt',
       tokenType: 'Bearer',
       expiresIn: 1800,
       user: { id: 'ana', fullName: 'Ana Martínez', role: 'STAFF' },
     });
-    useChatStore.getState().selectDepartment('emergencias');
-    useChatStore.getState().setDraft('emergencias', 'Paciente de la cama 4 con…');
+    useChatStore.getState().selectDepartment('emergency');
+    useChatStore.getState().setDraft('emergency', 'Patient in bed 4 with…');
 
     useSession.getState().signOut();
 

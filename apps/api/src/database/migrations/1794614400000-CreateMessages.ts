@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * Sin índice en (department_id, created_at) a propósito: en la fase 5 se mide
- * con EXPLAIN ANALYZE antes y después de crearlo, con datos de volumen real.
+ * No index on (department_id, created_at) on purpose: phase 5 measures it
+ * with EXPLAIN ANALYZE before and after creating it, with realistic volume.
  */
 export class CreateMessages1794614400000 implements MigrationInterface {
   name = 'CreateMessages1794614400000';
@@ -21,7 +21,7 @@ export class CreateMessages1794614400000 implements MigrationInterface {
           FOREIGN KEY (department_id) REFERENCES departments (id) ON DELETE RESTRICT,
         CONSTRAINT messages_author_fk
           FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE RESTRICT,
-        -- R3 también en la base: ningún camino (bug, script, SQL directo) guarda un mensaje vacío.
+        -- R3 also in the database: no path (bug, script, direct SQL) stores an empty message.
         CONSTRAINT messages_body_length CHECK (char_length(btrim(body)) BETWEEN 1 AND 2000)
       )`);
   }

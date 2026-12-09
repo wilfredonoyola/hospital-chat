@@ -8,18 +8,18 @@ import { DatabaseExceptionFilter } from './common/database-exception.filter';
 import { Env } from './config/env';
 
 /**
- * Configuración HTTP de la app. Vive aparte de main.ts para que las pruebas
- * e2e levanten exactamente la misma app que corre en producción, no una copia
- * que se desincroniza con el tiempo.
+ * HTTP configuration of the app. It lives apart from main.ts so the e2e tests
+ * boot exactly the same app that runs in production, not a copy that drifts
+ * over time.
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService<Env, true>);
-  // Todos los logs de Nest (incluidos los de arranque) salen por pino en JSON.
+  // All Nest logs (including startup logs) go out through pino as JSON.
   app.useLogger(app.get(Logger));
 
-  // Detrás de App Service / Front Door, req.ip debe ser la IP del cliente
-  // (X-Forwarded-For) y no la del balanceador: de eso dependen el rate limit
-  // y la IP que se guarda en la auditoría.
+  // Behind App Service / Front Door, req.ip must be the client IP
+  // (X-Forwarded-For), not the load balancer's: the rate limit and the IP
+  // stored in the audit log depend on it.
   const trustProxy = config.get('TRUST_PROXY', { infer: true });
   if (trustProxy > 0) {
     (app as NestExpressApplication).set('trust proxy', trustProxy);
@@ -31,8 +31,8 @@ export function configureApp(app: INestApplication): void {
   app.useWebSocketAdapter(new CorsIoAdapter(app, origins));
   app.enableShutdownHooks();
 
-  // whitelist + forbidNonWhitelisted: cualquier campo que no esté en el DTO
-  // se rechaza con 400 (evita mass assignment, p. ej. mandar "role": "ADMIN").
+  // whitelist + forbidNonWhitelisted: any field not in the DTO is rejected
+  // with 400 (prevents mass assignment, e.g. sending "role": "ADMIN").
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );

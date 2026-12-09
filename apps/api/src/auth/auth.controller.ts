@@ -18,7 +18,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(ThrottlerGuard)
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos desde esta IP' })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts from this IP' })
   @Post('staff/login')
   @HttpCode(HttpStatus.OK)
   loginStaff(@Body() dto: StaffLoginDto): Promise<LoginResult> {
@@ -27,7 +27,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(ThrottlerGuard)
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos desde esta IP' })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts from this IP' })
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   loginAdmin(@Body() dto: AdminLoginDto): Promise<LoginResult> {
@@ -40,7 +40,7 @@ export class AuthController {
     return this.users.getProfile(user.id);
   }
 
-  /** Cierra la sesión en todos los equipos: invalida todos los tokens emitidos. */
+  /** Signs out on every device: invalidates all issued tokens. */
   @ApiBearerAuth()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)

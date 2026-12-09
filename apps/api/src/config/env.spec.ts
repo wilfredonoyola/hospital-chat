@@ -6,7 +6,7 @@ describe('validateEnv', () => {
     JWT_SECRET: 'x'.repeat(32),
   };
 
-  it('aplica valores por defecto', () => {
+  it('applies default values', () => {
     const env = validateEnv(base);
 
     expect(env.NODE_ENV).toBe('development');
@@ -17,7 +17,7 @@ describe('validateEnv', () => {
     expect(env.TRUST_PROXY).toBe(0);
   });
 
-  it('convierte números y separa los orígenes de CORS', () => {
+  it('converts numbers and splits CORS origins', () => {
     const env = validateEnv({
       ...base,
       PORT: '8080',
@@ -28,14 +28,14 @@ describe('validateEnv', () => {
     expect(env.CORS_ORIGINS).toEqual(['https://a.example', 'https://b.example']);
   });
 
-  it('falla al arrancar si falta DATABASE_URL o no es de Postgres', () => {
+  it('fails at startup if DATABASE_URL is missing or not Postgres', () => {
     expect(() => validateEnv({ JWT_SECRET: base.JWT_SECRET })).toThrow(/DATABASE_URL/);
     expect(() => validateEnv({ ...base, DATABASE_URL: 'mysql://localhost/db' })).toThrow(
       /DATABASE_URL/,
     );
   });
 
-  it('rechaza un JWT_SECRET corto: un secreto débil permite falsificar tokens', () => {
-    expect(() => validateEnv({ ...base, JWT_SECRET: 'secreto' })).toThrow(/JWT_SECRET/);
+  it('rejects a short JWT_SECRET: a weak secret allows forging tokens', () => {
+    expect(() => validateEnv({ ...base, JWT_SECRET: 'secret' })).toThrow(/JWT_SECRET/);
   });
 });

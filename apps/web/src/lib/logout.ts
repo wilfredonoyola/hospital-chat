@@ -2,8 +2,8 @@ import { apiFetch } from './api';
 import { useSession } from './session-store';
 
 /**
- * Cierra la sesión en el servidor (revoca todos los tokens de la persona) y
- * en el navegador. La sesión local se cierra aunque la API no responda.
+ * Signs out on the server (revokes all of the person's tokens) and in the
+ * browser. The local session is closed even if the API does not respond.
  */
 export function logout(): void {
   void apiFetch('/auth/logout', { method: 'POST' }).catch(() => undefined);

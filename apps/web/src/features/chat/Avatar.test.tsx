@@ -7,11 +7,11 @@ describe('Avatar', () => {
     ['Luis Alberto Hernández', 'LH'],
     ['Sofía', 'S'],
     ['', '?'],
-  ])('iniciales de %j → %s', (name, expected) => {
+  ])('initials of %j → %s', (name, expected) => {
     expect(initials(name)).toBe(expected);
   });
 
-  it('el color es estable para la misma persona y varía entre personas', () => {
+  it('the color is stable for the same person and varies between people', () => {
     expect(avatarColor('ana')).toBe(avatarColor('ana'));
     const colors = new Set(['ana', 'carla', 'luis', 'sofia', 'pedro', 'marta'].map(avatarColor));
     expect(colors.size).toBeGreaterThan(1);

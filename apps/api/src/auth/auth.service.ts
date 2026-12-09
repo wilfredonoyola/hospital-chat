@@ -8,21 +8,21 @@ import { Env } from '../config/env';
 import { JwtPayload } from './auth-user';
 import { LoginCandidate, UserCredentialsRepository } from './user-credentials.repository';
 
-/** Respuesta del login: el contrato de packages/shared. */
+/** Login response: the packages/shared contract. */
 export type LoginResult = LoginResponse;
 
 /**
- * Un solo mensaje para todo fallo de login: código inexistente, cuenta
- * inactiva, cuenta bloqueada o PIN incorrecto. Distinguirlos le dice a un
- * atacante qué códigos existen (docs/amenazas.md, A2).
+ * A single message for every login failure: unknown code, inactive account,
+ * locked account or wrong PIN. Distinguishing them tells an attacker which
+ * codes exist (docs/threats.md, A2).
  */
-export const INVALID_CREDENTIALS = 'Credenciales inválidas';
+export const INVALID_CREDENTIALS = 'Invalid credentials';
 
 type LoginFailureReason = 'unknown_identifier' | 'inactive' | 'locked' | 'wrong_secret';
 
 interface LoginAttempt {
   method: 'staff' | 'admin';
-  /** Código de personal o email. No es secreto; el PIN y la contraseña sí, y nunca se registran. */
+  /** Staff code or email. Not a secret; the PIN and password are, and they are never logged. */
   identifier: string;
 }
 
@@ -60,8 +60,8 @@ export class AuthService {
     secret: string,
     attempt: LoginAttempt,
   ): Promise<LoginResult> {
-    // Usuario inexistente, inactivo o bloqueado: igual se calcula un hash para
-    // que el tiempo de respuesta sea el mismo que con un PIN incorrecto.
+    // Unknown, inactive or locked user: a hash is still computed so the
+    // response time is the same as with a wrong PIN.
     if (!candidate || !candidate.isActive || this.isLocked(candidate)) {
       await this.hasher.verifyDummy(secret);
       const reason = !candidate
@@ -92,9 +92,9 @@ export class AuthService {
   }
 
   /**
-   * El motivo real queda en el log interno (para detectar fuerza bruta o una
-   * cuenta atacada); la respuesta al cliente es siempre el mismo 401 (A2).
-   * Nunca se registra el PIN ni la contraseña.
+   * The real reason goes to the internal log (to detect brute force or an
+   * account under attack); the client always gets the same 401 (A2).
+   * The PIN and password are never logged.
    */
   private logFailure(attempt: LoginAttempt, reason: LoginFailureReason, userId?: string): void {
     this.logger.warn({ event: 'auth.login_failed', ...attempt, reason, userId });
@@ -111,7 +111,7 @@ export class AuthService {
 
     const locked = await this.credentials.registerFailedLogin(userId, maxAttempts, lockUntil);
     if (locked) {
-      // Evento para alertas: varias cuentas bloqueadas en pocos minutos es un ataque (M1).
+      // Alerting event: several accounts locked within a few minutes is an attack (M1).
       this.logger.warn({
         event: 'auth.account_locked',
         userId,

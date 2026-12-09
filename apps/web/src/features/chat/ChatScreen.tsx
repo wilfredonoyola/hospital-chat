@@ -9,7 +9,7 @@ import { useProfile } from './queries';
 import { Sidebar } from './Sidebar';
 import { useChatSocket } from './use-chat-socket';
 
-/** Pantalla del chat. La protección de sesión la pone SessionGuard en la ruta. */
+/** Chat screen. Session protection is applied by SessionGuard on the route. */
 export function ChatScreen() {
   const user = useSession((state) => state.user);
   const activeDepartmentId = useChatStore((state) => state.activeDepartmentId);
@@ -20,7 +20,7 @@ export function ChatScreen() {
   const departments = profile.data?.departments;
   const active = departments?.find((department) => department.id === activeDepartmentId);
 
-  // Al entrar, se abre la primera área.
+  // On entry, the first department is opened.
   useEffect(() => {
     if (!active && departments?.length) {
       selectDepartment(departments[0].id);
@@ -52,7 +52,7 @@ export function ChatScreen() {
         />
       ) : (
         <main className="channel">
-          <p className="empty">Elige un área.</p>
+          <p className="empty">Choose a department.</p>
         </main>
       )}
     </div>

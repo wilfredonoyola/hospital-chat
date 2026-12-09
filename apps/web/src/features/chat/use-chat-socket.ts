@@ -15,14 +15,14 @@ type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export interface ChatSocketState {
   status: ConnectionStatus;
-  /** Si unirse a la sala del área falló, el motivo; los mensajes no llegarían en tiempo real. */
+  /** If joining the department room failed, the reason; messages would not arrive in real time. */
   joinError: string | null;
 }
 
 /**
- * Socket del chat: solo recibe. Los mensajes nuevos entran a la caché de
- * TanStack Query con setQueryData, deduplicados por id. Al reconectar se
- * vuelve a leer por HTTP lo que pudo llegar mientras no había conexión.
+ * Chat socket: receive only. New messages go into the TanStack Query cache
+ * with setQueryData, deduplicated by id. On reconnect, whatever may have
+ * arrived while offline is re-read over HTTP.
  */
 export function useChatSocket(departmentId: string | null): ChatSocketState {
   const token = useSession((state) => state.token);
@@ -50,7 +50,7 @@ export function useChatSocket(departmentId: string | null): ChatSocketState {
         void joinRoom(socket, departmentRef.current, setJoinError);
       }
       if (connectedBefore) {
-        // Reconexión: lo que se perdió mientras tanto se recupera por HTTP.
+        // Reconnection: anything missed in the meantime is recovered over HTTP.
         void queryClient.invalidateQueries({ queryKey: ['messages'] });
       }
       connectedBefore = true;
@@ -58,13 +58,13 @@ export function useChatSocket(departmentId: string | null): ChatSocketState {
     socket.on('disconnect', () => setStatus('offline'));
     socket.on('connect_error', (error) => {
       setStatus('offline');
-      if (error.message === 'Sesión inválida') {
+      if (error.message === 'Invalid session') {
         signOut();
       }
     });
     socket.on('session:invalid', () => signOut());
     socket.on('message:new', (message) => {
-      // Si el canal aún no se cargó, updateNewestPage no crea una caché parcial: se leerá por HTTP.
+      // If the channel has not loaded yet, updateNewestPage does not create a partial cache: it will be read over HTTP.
       queryClient.setQueryData<ChannelCache>(queryKeys.messages(message.departmentId), (old) =>
         updateNewestPage(old, (items) => addMessage(items, message)),
       );

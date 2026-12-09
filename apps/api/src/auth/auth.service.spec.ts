@@ -20,7 +20,7 @@ class FakeClock extends Clock {
   }
 }
 
-/** Hasher falso: el "hash" es el texto con prefijo. Rápido y determinista. */
+/** Fake hasher: the "hash" is the text with a prefix. Fast and deterministic. */
 class FakeHasher extends PasswordHasher {
   verifyDummy = jest.fn(() => Promise.resolve(false as const));
   hash = (plain: string) => Promise.resolve(`hashed:${plain}`);
@@ -74,8 +74,8 @@ describe('AuthService', () => {
     );
   });
 
-  describe('login del personal', () => {
-    it('emite un token con el id y la versión de sesión', async () => {
+  describe('staff login', () => {
+    it('issues a token with the id and session version', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
 
       const result = await service.loginStaff('enf001', '2580');
@@ -91,11 +91,11 @@ describe('AuthService', () => {
     });
 
     it.each([
-      ['el código no existe', null],
-      ['la cuenta está inactiva', candidate({ isActive: false })],
-      ['la cuenta está bloqueada', candidate({ lockedUntil: new Date(NOW.getTime() + 60_000) })],
+      ['the code does not exist', null],
+      ['the account is inactive', candidate({ isActive: false })],
+      ['the account is locked', candidate({ lockedUntil: new Date(NOW.getTime() + 60_000) })],
     ])(
-      'si %s responde el mismo error y calcula un hash falso para igualar el tiempo',
+      'if %s it returns the same error and computes a dummy hash to equalize timing',
       async (_case, found) => {
         credentials.findStaffByCode.mockResolvedValue(found);
 
@@ -107,7 +107,7 @@ describe('AuthService', () => {
       },
     );
 
-    it('con PIN incorrecto responde el mismo error y registra el intento fallido', async () => {
+    it('with a wrong PIN it returns the same error and records the failed attempt', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
 
       await expect(service.loginStaff('ENF001', '9999')).rejects.toThrow(INVALID_CREDENTIALS);
@@ -116,7 +116,7 @@ describe('AuthService', () => {
       expect(credentials.registerFailedLogin).toHaveBeenCalledWith('user-1', 5, lockUntil);
     });
 
-    it('permite entrar cuando el bloqueo ya venció y reinicia el contador', async () => {
+    it('allows sign-in once the lockout expired and resets the counter', async () => {
       credentials.findStaffByCode.mockResolvedValue(
         candidate({ lockedUntil: new Date(NOW.getTime() + 15 * 60_000) }),
       );
@@ -128,7 +128,7 @@ describe('AuthService', () => {
       expect(credentials.resetFailedLogins).toHaveBeenCalledWith('user-1');
     });
 
-    it('no escribe en la base en un login correcto sin intentos previos', async () => {
+    it('does not write to the database on a successful login without prior attempts', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
 
       await service.loginStaff('ENF001', '2580');
@@ -137,26 +137,26 @@ describe('AuthService', () => {
     });
   });
 
-  describe('login del admin', () => {
-    it('normaliza el email a minúsculas antes de buscar', async () => {
+  describe('admin login', () => {
+    it('normalizes the email to lowercase before searching', async () => {
       credentials.findAdminByEmail.mockResolvedValue(
-        candidate({ role: Role.ADMIN, secretHash: 'hashed:una-contrasena-larga' }),
+        candidate({ role: Role.ADMIN, secretHash: 'hashed:a-long-password' }),
       );
 
-      const result = await service.loginAdmin('Admin@Hospital.Local', 'una-contrasena-larga');
+      const result = await service.loginAdmin('Admin@Hospital.Local', 'a-long-password');
 
       expect(credentials.findAdminByEmail).toHaveBeenCalledWith('admin@hospital.local');
       expect(result.user.role).toBe(Role.ADMIN);
     });
   });
 
-  it('logout revoca todas las sesiones del usuario', async () => {
+  it('logout revokes all of the user sessions', async () => {
     await service.logout('user-1');
 
     expect(credentials.revokeSessions).toHaveBeenCalledWith('user-1');
   });
 
-  describe('eventos de seguridad (logs)', () => {
+  describe('security events (logs)', () => {
     let warn: jest.SpyInstance;
     let info: jest.SpyInstance;
 
@@ -171,7 +171,7 @@ describe('AuthService', () => {
       ['inactive', candidate({ isActive: false })],
       ['locked', candidate({ lockedUntil: new Date(NOW.getTime() + 60_000) })],
       ['wrong_secret', candidate()],
-    ])('registra el motivo interno %s sin cambiar la respuesta', async (reason, found) => {
+    ])('logs the internal reason %s without changing the response', async (reason, found) => {
       credentials.findStaffByCode.mockResolvedValue(found);
 
       await expect(service.loginStaff('enf001', '9999')).rejects.toThrow(INVALID_CREDENTIALS);
@@ -186,7 +186,7 @@ describe('AuthService', () => {
       );
     });
 
-    it('nunca registra el PIN', async () => {
+    it('never logs the PIN', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
 
       await expect(service.loginStaff('ENF001', '9999')).rejects.toThrow();
@@ -196,7 +196,7 @@ describe('AuthService', () => {
       expect(logged).not.toMatch(/9999|2580/);
     });
 
-    it('registra el bloqueo de cuenta para poder alertar', async () => {
+    it('logs the account lockout so it can alert', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
       credentials.registerFailedLogin.mockResolvedValue(true);
 
@@ -207,7 +207,7 @@ describe('AuthService', () => {
       );
     });
 
-    it('registra el login correcto y el logout', async () => {
+    it('logs successful login and logout', async () => {
       credentials.findStaffByCode.mockResolvedValue(candidate());
 
       await service.loginStaff('ENF001', '2580');

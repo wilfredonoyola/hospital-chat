@@ -4,24 +4,24 @@ import { MessageItem } from './MessageItem';
 
 const base: ChatMessage = {
   id: 'm1',
-  departmentId: 'emergencias',
-  body: 'Cama 4 lista',
+  departmentId: 'emergency',
+  body: 'Bed 4 ready',
   priority: 'NORMAL',
   createdAt: '2026-11-12T08:00:00.000Z',
   author: { id: 'ana', fullName: 'Ana Martínez', role: 'STAFF' },
 };
 
 describe('MessageItem', () => {
-  it('muestra autor, rol y texto', () => {
+  it('shows author, role and text', () => {
     render(<MessageItem message={base} />);
 
     expect(screen.getByText('Ana Martínez')).toBeInTheDocument();
-    expect(screen.getByText('Personal')).toBeInTheDocument();
-    expect(screen.getByText('Cama 4 lista')).toBeInTheDocument();
-    expect(screen.queryByText('Urgente')).not.toBeInTheDocument();
+    expect(screen.getByText('Staff')).toBeInTheDocument();
+    expect(screen.getByText('Bed 4 ready')).toBeInTheDocument();
+    expect(screen.queryByText('Urgent')).not.toBeInTheDocument();
   });
 
-  it('distingue un urgente a simple vista y para lectores de pantalla', () => {
+  it('makes an urgent message obvious at a glance and to screen readers', () => {
     render(
       <MessageItem
         message={{
@@ -32,17 +32,17 @@ describe('MessageItem', () => {
       />,
     );
 
-    expect(screen.getByText('Urgente')).toBeInTheDocument();
-    expect(screen.getByLabelText('Mensaje urgente de Carla Rivas')).toHaveClass('message--urgent');
+    expect(screen.getByText('Urgent')).toBeInTheDocument();
+    expect(screen.getByLabelText('Urgent message from Carla Rivas')).toHaveClass('message--urgent');
   });
 
-  it('marca como "Enviando…" un mensaje optimista', () => {
+  it('marks an optimistic message as "Sending…"', () => {
     render(<MessageItem message={{ ...base, pending: true }} />);
 
-    expect(screen.getByText('Enviando…')).toBeInTheDocument();
+    expect(screen.getByText('Sending…')).toBeInTheDocument();
   });
 
-  it('muestra el HTML de un mensaje como texto, sin ejecutarlo', () => {
+  it('renders a message HTML as text, without executing it', () => {
     const { container } = render(
       <MessageItem message={{ ...base, body: '<img src=x onerror="alert(1)">' }} />,
     );

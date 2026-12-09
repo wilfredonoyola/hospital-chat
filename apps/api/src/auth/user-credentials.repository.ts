@@ -20,7 +20,7 @@ const LOGIN_FIELDS = {
   tokenVersion: true,
 } as const;
 
-/** Acceso a datos del login y de la sesión. Aislado para que AuthService se pruebe sin base. */
+/** Data access for login and session. Isolated so AuthService can be tested without a database. */
 @Injectable()
 export class UserCredentialsRepository {
   constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
@@ -42,10 +42,10 @@ export class UserCredentialsRepository {
   }
 
   /**
-   * Suma un intento fallido en una sola sentencia: dos intentos simultáneos no
-   * pueden leer el mismo contador y perder uno (lost update). Al llegar al
-   * máximo bloquea la cuenta y reinicia el contador para el siguiente ciclo.
-   * Devuelve true si este intento bloqueó la cuenta.
+   * Adds a failed attempt in a single statement: two concurrent attempts cannot
+   * read the same counter and lose one (lost update). On reaching the maximum
+   * it locks the account and resets the counter for the next cycle.
+   * Returns true if this attempt locked the account.
    */
   async registerFailedLogin(
     userId: string,
@@ -64,7 +64,7 @@ export class UserCredentialsRepository {
         RETURNING locked_until = $3 AS locked`,
       [userId, maxAttempts, lockUntil],
     );
-    // En Postgres, query() de un UPDATE ... RETURNING devuelve [filas, filasAfectadas].
+    // In Postgres, query() of an UPDATE ... RETURNING returns [rows, affectedRows].
     const [result] = Array.isArray(rows[0]) ? (rows[0] as typeof rows) : rows;
     return result?.locked === true;
   }

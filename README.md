@@ -1,113 +1,113 @@
 # Hospital Chat
 
-Mensajería interna para el personal de un hospital: cada área (Emergencias, UCI, Farmacia…) tiene su canal, el personal entra con un código y un PIN desde cualquier equipo compartido, y los mensajes urgentes se destacan y disparan notificaciones.
+Internal messaging for hospital staff: each department (Emergency, ICU, Pharmacy…) has its own channel, staff sign in with a code and a PIN from any shared workstation, and urgent messages are highlighted and trigger notifications.
 
-Es un proyecto de laboratorio: está construido como si fuera a producción (ramas por feature, Pull Requests, CI, ADRs y specs antes del código) para mostrar cómo trabajo como desarrollador full stack senior con NestJS y React/Next.js.
+This is a lab project: it is built as if it were going to production (feature branches, Pull Requests, CI, ADRs and specs before code) to show how I work as a senior full stack developer with NestJS and React/Next.js.
 
 ## Stack
 
-| Parte             | Tecnología                                    | Carpeta           |
-| ----------------- | --------------------------------------------- | ----------------- |
-| API               | NestJS, TypeORM, PostgreSQL                   | `apps/api`        |
-| Web               | Next.js (App Router), TanStack Query, Zustand | `apps/web`        |
-| Tipos compartidos | TypeScript                                    | `packages/shared` |
-| Mobile            | Expo (React Native)                           | `apps/mobile`     |
+| Part         | Technology                                    | Folder            |
+| ------------ | --------------------------------------------- | ----------------- |
+| API          | NestJS, TypeORM, PostgreSQL                   | `apps/api`        |
+| Web          | Next.js (App Router), TanStack Query, Zustand | `apps/web`        |
+| Shared types | TypeScript                                    | `packages/shared` |
+| Mobile       | Expo (React Native)                           | `apps/mobile`     |
 
-## Inicio rápido
+## Quick start
 
-Requisitos: Node 24 (`nvm use`) y Docker.
+Requirements: Node 24 (`nvm use`) and Docker.
 
 ```bash
-docker compose up -d db                       # PostgreSQL 17 (crea también la base de pruebas)
+docker compose up -d db                       # PostgreSQL 17 (also creates the test database)
 npm install
-cp apps/api/.env.example apps/api/.env        # cambia JWT_SECRET y ADMIN_PASSWORD
+cp apps/api/.env.example apps/api/.env        # change JWT_SECRET and ADMIN_PASSWORD
 npm run migration:run -w @hospital-chat/api
-npm run seed -w @hospital-chat/api            # idempotente: se puede repetir
+npm run seed -w @hospital-chat/api            # idempotent: safe to repeat
 npm run dev:api                               # http://localhost:3001
 cp apps/web/.env.example apps/web/.env.local
 npm run dev:web                               # http://localhost:3000
 ```
 
-### Accesos en local
+### Local access
 
-Todos son valores de desarrollo: solo existen en tu máquina y no sirven en producción.
+These are all development values: they only exist on your machine and are useless in production.
 
-| Qué                | Dónde                                                           | Usuario / contraseña                                                                            |
-| ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Web                | http://localhost:3000                                           | Usuarios de demostración (abajo)                                                                |
-| API                | http://localhost:3001                                           | Token JWT de `POST /auth/staff/login` o `/auth/admin/login`                                     |
-| Swagger            | http://localhost:3001/docs                                      | —                                                                                               |
-| Health check       | http://localhost:3001/health                                    | —                                                                                               |
-| PostgreSQL         | `localhost:5432`, base `hospital_chat`                          | `hospital_chat` / `hospital_chat`                                                               |
-| Base de pruebas    | `localhost:5432`, base `hospital_chat_test`                     | `hospital_chat` / `hospital_chat`                                                               |
-| Adminer (opcional) | http://localhost:8080, servidor `db`                            | `hospital_chat` / `hospital_chat`                                                               |
-| psql               | `docker compose exec db psql -U hospital_chat -d hospital_chat` | —                                                                                               |
-| Admin de la app    | `POST /auth/admin/login`                                        | `admin@hospital.local` / `cambia-esta-contrasena` (o el `ADMIN_PASSWORD` que pusiste en `.env`) |
+| What               | Where                                                           | User / password                                                                          |
+| ------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Web                | http://localhost:3000                                           | Demo users (below)                                                                       |
+| API                | http://localhost:3001                                           | JWT token from `POST /auth/staff/login` or `/auth/admin/login`                           |
+| Swagger            | http://localhost:3001/docs                                      | —                                                                                        |
+| Health check       | http://localhost:3001/health                                    | —                                                                                        |
+| PostgreSQL         | `localhost:5432`, database `hospital_chat`                      | `hospital_chat` / `hospital_chat`                                                        |
+| Test database      | `localhost:5432`, database `hospital_chat_test`                 | `hospital_chat` / `hospital_chat`                                                        |
+| Adminer (optional) | http://localhost:8080, server `db`                              | `hospital_chat` / `hospital_chat`                                                        |
+| psql               | `docker compose exec db psql -U hospital_chat -d hospital_chat` | —                                                                                        |
+| App admin          | `POST /auth/admin/login`                                        | `admin@hospital.local` / `change-this-password` (or the `ADMIN_PASSWORD` in your `.env`) |
 
-Adminer se levanta con `docker compose --profile tools up -d adminer`. Tablas y consultas de ejemplo: [docs/base-de-datos.md](docs/base-de-datos.md).
+Start Adminer with `docker compose --profile tools up -d adminer`. Tables and example queries: [docs/database.md](docs/database.md).
 
-Si ya tenías el volumen de Postgres de antes, crea la base de pruebas una vez:
+If you already had the Postgres volume from before, create the test database once:
 `docker compose exec db createdb -U hospital_chat hospital_chat_test`
 
-### Usuarios de demostración
+### Demo users
 
-Los crea el seed fuera de producción. Qué puede hacer cada uno y casos para probar: [docs/usuarios-demo.md](docs/usuarios-demo.md).
+Created by the seed outside production. What each one can do and cases to try: [docs/demo-users.md](docs/demo-users.md).
 
-| Quién          | Rol          | Credenciales                      | Áreas            |
-| -------------- | ------------ | --------------------------------- | ---------------- |
-| Administrador  | `ADMIN`      | ver «Accesos en local» (solo API) | —                |
-| Carla Rivas    | `SUPERVISOR` | `SUP001` / `7391`                 | Emergencias, UCI |
-| Ana Martínez   | `STAFF`      | `ENF001` / `2580`                 | Emergencias      |
-| Luis Hernández | `STAFF`      | `ENF002` / `4826`                 | UCI, Pediatría   |
-| Sofía Campos   | `STAFF`      | `FAR001` / `6153`                 | Farmacia         |
+| Who            | Role         | Credentials                   | Departments     |
+| -------------- | ------------ | ----------------------------- | --------------- |
+| Administrator  | `ADMIN`      | see "Local access" (API only) | —               |
+| Carla Rivas    | `SUPERVISOR` | `SUP001` / `7391`             | Emergency, ICU  |
+| Ana Martínez   | `STAFF`      | `ENF001` / `2580`             | Emergency       |
+| Luis Hernández | `STAFF`      | `ENF002` / `4826`             | ICU, Pediatrics |
+| Sofía Campos   | `STAFF`      | `FAR001` / `6153`             | Pharmacy        |
 
 ```bash
 curl -X POST localhost:3001/auth/staff/login \
   -H 'Content-Type: application/json' -d '{"staffCode":"ENF001","pin":"2580"}'
 ```
 
-Enviar un mensaje urgente como supervisora (el id del área sale de `GET /auth/me`):
+Send an urgent message as the supervisor (the department id comes from `GET /auth/me`):
 
 ```bash
 curl -X POST localhost:3001/departments/<departmentId>/messages \
   -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
-  -d '{"body":"Código azul en sala 3","priority":"URGENT"}'
+  -d '{"body":"Code blue in room 3","priority":"URGENT"}'
 ```
 
-### Pruebas
+### Tests
 
 ```bash
-npm test             # unitarias, sin base de datos
-npm run test:e2e     # e2e contra Postgres real (base hospital_chat_test)
+npm test             # unit tests, no database
+npm run test:e2e     # e2e against a real Postgres (hospital_chat_test database)
 ```
 
-## Documentación
+## Documentation
 
-- [Modelo de amenazas](docs/amenazas.md)
-- [Diagnóstico en producción](docs/operacion/diagnostico.md)
-- [Rendimiento: índice de mensajes y cursor](docs/rendimiento/fase-5-indice-mensajes.md)
-- [Diseños de las fases 6 a 9](docs/diseno)
-- [Specs por fase](docs/specs)
-- [Decisiones de arquitectura (ADR)](docs/adr)
+- [Threat model](docs/threats.md)
+- [Production diagnostics](docs/operations/diagnostics.md)
+- [Performance: message index and cursor](docs/performance/phase-5-message-index.md)
+- [Designs for phases 6 to 9](docs/design)
+- [Specs per phase](docs/specs)
+- [Architecture decisions (ADR)](docs/adr)
 
-## Hoja de ruta
+## Roadmap
 
-Cada fase se entrega en su propia rama y Pull Request, con su `SPEC.md` y los ADR de las decisiones importantes.
+Each phase ships in its own branch and Pull Request, with its `SPEC.md` and ADRs for the important decisions.
 
-**Alcance: MVP.** Las fases 1 a 5 están construidas, probadas y medidas. Las fases 6 a 9 están [diseñadas](docs/diseno) pero no implementadas: se construirían cuando haya un disparador real (usuarios, despliegue, otro cliente).
+**Scope: MVP.** Phases 1 to 5 are built, tested and measured. Phases 6 to 9 are [designed](docs/design) but not implemented: they would be built when there is a real trigger (users, deployment, another client).
 
-| Fase | Qué incluye                                                                                                            | Estado                  |
-| ---- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 1    | Base y autenticación: código + PIN para el personal, email + contraseña para admin, JWT, roles, rate limit, auditoría  | Hecha                   |
-| 2    | Mensajes por área con reglas de negocio; hexagonal y CQRS documentados como evolución (ADR 0004)                       | Hecha                   |
-| 3    | Estrategia de pruebas: ADR, cobertura mínima como gate en CI, pruebas de contrato (cada fase trae sus propias pruebas) | Hecha                   |
-| 4    | Web en Next.js con chat en tiempo real (Socket.IO)                                                                     | Hecha                   |
-| 5    | Logs estructurados, correlation ID, índices y paginación por cursor                                                    | Hecha                   |
-| 6    | Despliegue en Azure y adjuntos con Blob Storage (SAS)                                                                  | [Diseñada](docs/diseno) |
-| 7    | Eventos con RabbitMQ, Kafka y Azure Service Bus; retry, circuit breaker, DLQ                                           | [Diseñada](docs/diseno) |
-| 8    | CI/CD completo: análisis de seguridad, Docker y despliegue                                                             | [Diseñada](docs/diseno) |
-| 9    | App móvil con Expo                                                                                                     | [Diseñada](docs/diseno) |
+| Phase | What it includes                                                                                                   | Status                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| 1     | Foundation and authentication: code + PIN for staff, email + password for admin, JWT, roles, rate limit, audit log | Done                    |
+| 2     | Department messages with business rules; hexagonal and CQRS documented as an evolution (ADR 0004)                  | Done                    |
+| 3     | Testing strategy: ADR, minimum coverage as a CI gate, contract tests (each phase brings its own tests)             | Done                    |
+| 4     | Next.js web app with real-time chat (Socket.IO)                                                                    | Done                    |
+| 5     | Structured logs, correlation ID, indexes and cursor pagination                                                     | Done                    |
+| 6     | Azure deployment and attachments with Blob Storage (SAS)                                                           | [Designed](docs/design) |
+| 7     | Events with RabbitMQ, Kafka and Azure Service Bus; retry, circuit breaker, DLQ                                     | [Designed](docs/design) |
+| 8     | Full CI/CD: security scanning, Docker and deployment                                                               | [Designed](docs/design) |
+| 9     | Mobile app with Expo                                                                                               | [Designed](docs/design) |
 
-## Cómo trabajamos
+## How we work
 
-Ver [CONTRIBUTING.md](CONTRIBUTING.md) y las decisiones de arquitectura en [`docs/adr`](docs/adr).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the architecture decisions in [`docs/adr`](docs/adr).

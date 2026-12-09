@@ -3,7 +3,7 @@ import { useSession } from '@/lib/session-store';
 
 interface ChatState {
   activeDepartmentId: string | null;
-  /** Borrador por área: cambiar de área no pierde lo que se estaba escribiendo. */
+  /** Draft per department: switching departments does not lose what was being typed. */
   drafts: Record<string, string>;
   selectDepartment: (departmentId: string) => void;
   setDraft: (departmentId: string, text: string) => void;
@@ -11,8 +11,8 @@ interface ChatState {
 }
 
 /**
- * Estado de la interfaz que no viene del servidor. Los mensajes y el perfil
- * viven en TanStack Query; aquí solo lo que el usuario está haciendo.
+ * UI state that does not come from the server. Messages and the profile
+ * live in TanStack Query; here is only what the user is doing.
  */
 export const useChatStore = create<ChatState>()((set) => ({
   activeDepartmentId: null,
@@ -23,8 +23,8 @@ export const useChatStore = create<ChatState>()((set) => ({
   reset: () => set({ activeDepartmentId: null, drafts: {} }),
 }));
 
-// Al cerrar sesión se borran los borradores: en una PC compartida, quien
-// entre después en la misma pestaña no debe ver lo que escribía el anterior.
+// Drafts are cleared on sign-out: on a shared PC, whoever signs in next in
+// the same tab must not see what the previous person was typing.
 useSession.subscribe((state, previous) => {
   if (previous.token && !state.token) {
     useChatStore.getState().reset();

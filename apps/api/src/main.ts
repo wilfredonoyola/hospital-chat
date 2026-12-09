@@ -7,7 +7,7 @@ import { configureApp } from './app.setup';
 import { Env } from './config/env';
 
 async function bootstrap() {
-  // bufferLogs: los logs de arranque esperan a que pino esté listo, así también salen en JSON.
+  // bufferLogs: startup logs wait for pino to be ready, so they also come out as JSON.
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   configureApp(app);
 
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  Logger.log(`API escuchando en http://localhost:${port}`, 'Bootstrap');
+  Logger.log(`API listening on http://localhost:${port}`, 'Bootstrap');
 }
 
 void bootstrap();

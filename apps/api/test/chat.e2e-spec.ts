@@ -15,16 +15,16 @@ import {
 
 type ChatClient = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-describe('Chat en tiempo real por Socket.IO (e2e)', () => {
+describe('Real-time chat over Socket.IO (e2e)', () => {
   let ctx: TestContext;
-  let emergencias: string;
-  let uci: string;
+  let emergency: string;
+  let icu: string;
   let ana: string;
   let carla: string;
   let luis: string;
   const clients: ChatClient[] = [];
 
-  /** Conecta y resuelve al conectar; rechaza con el motivo si el servidor no lo acepta. */
+  /** Connects and resolves on connect; rejects with the reason if the server does not accept it. */
   function connect(token?: string): Promise<ChatClient> {
     const client: ChatClient = io(`${ctx.url}/chat`, {
       auth: token ? { token } : {},
@@ -45,7 +45,7 @@ describe('Chat en tiempo real por Socket.IO (e2e)', () => {
   const nextMessage = (client: ChatClient) =>
     new Promise<MessageView>((resolve) => client.once('message:new', resolve));
 
-  /** Espera un rato y devuelve los mensajes recibidos: para probar que algo NO llega. */
+  /** Waits a while and returns received messages: to prove something does NOT arrive. */
   function collectFor(client: ChatClient, ms: number): Promise<MessageView[]> {
     const received: MessageView[] = [];
     client.on('message:new', (message) => received.push(message));
@@ -66,16 +66,16 @@ describe('Chat en tiempo real por Socket.IO (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(ctx.db);
-    emergencias = await createDepartment(ctx.db, 'Emergencias');
-    uci = await createDepartment(ctx.db, 'UCI');
-    await createStaff(ctx.db, { code: 'ENF001', pin: '2580', departmentIds: [emergencias] });
+    emergency = await createDepartment(ctx.db, 'Emergency');
+    icu = await createDepartment(ctx.db, 'ICU');
+    await createStaff(ctx.db, { code: 'ENF001', pin: '2580', departmentIds: [emergency] });
     await createStaff(ctx.db, {
       code: 'SUP001',
       pin: '7391',
       role: 'SUPERVISOR',
-      departmentIds: [emergencias],
+      departmentIds: [emergency],
     });
-    await createStaff(ctx.db, { code: 'ENF002', pin: '4826', departmentIds: [uci] });
+    await createStaff(ctx.db, { code: 'ENF002', pin: '4826', departmentIds: [icu] });
     [ana, carla, luis] = await Promise.all([
       loginStaff(ctx, 'ENF001', '2580'),
       loginStaff(ctx, 'SUP001', '7391'),
@@ -91,78 +91,78 @@ describe('Chat en tiempo real por Socket.IO (e2e)', () => {
     await ctx.app.close();
   });
 
-  describe('criterio 1: autenticación del socket', () => {
-    it('rechaza la conexión sin token', async () => {
-      await expect(connect()).rejects.toThrow('Falta el token');
+  describe('criterion 1: socket authentication', () => {
+    it('rejects the connection without a token', async () => {
+      await expect(connect()).rejects.toThrow('Missing token');
     });
 
-    it('rechaza un token inválido', async () => {
-      await expect(connect('no.es.un-token')).rejects.toThrow('Sesión inválida');
+    it('rejects an invalid token', async () => {
+      await expect(connect('not.a.token')).rejects.toThrow('Invalid session');
     });
 
-    it('rechaza un token revocado por logout', async () => {
+    it('rejects a token revoked by logout', async () => {
       await ctx.http().post('/auth/logout').set('Authorization', `Bearer ${ana}`).expect(204);
 
-      await expect(connect(ana)).rejects.toThrow('Sesión inválida');
+      await expect(connect(ana)).rejects.toThrow('Invalid session');
     });
 
-    it('si la sesión se revoca con el socket abierto, al intentar unirse a un área lo desconecta', async () => {
+    it('if the session is revoked with the socket open, trying to join a department disconnects it', async () => {
       const client = await connect(ana);
       const notice = new Promise<string>((resolve) => client.once('session:invalid', resolve));
       const disconnected = new Promise((resolve) => client.once('disconnect', resolve));
       await ctx.http().post('/auth/logout').set('Authorization', `Bearer ${ana}`).expect(204);
 
-      await expect(join(client, emergencias)).rejects.toThrow('socket has been disconnected');
-      expect(await notice).toBe('La sesión ya no es válida');
+      await expect(join(client, emergency)).rejects.toThrow('socket has been disconnected');
+      expect(await notice).toBe('The session is no longer valid');
       await disconnected;
     });
   });
 
-  it('criterio 2 y 4: un miembro recibe en tiempo real lo que otro envía por HTTP, con la misma forma', async () => {
+  it('criteria 2 and 4: a member receives in real time what another sends over HTTP, with the same shape', async () => {
     const client = await connect(ana);
-    await expect(join(client, emergencias)).resolves.toEqual({ ok: true });
+    await expect(join(client, emergency)).resolves.toEqual({ ok: true });
     const incoming = nextMessage(client);
 
-    const response = await post(carla, emergencias, 'Código azul en sala 3', 'URGENT');
+    const response = await post(carla, emergency, 'Code blue in room 3', 'URGENT');
 
     const received = await incoming;
     expect(received).toEqual(response.body);
     expect(received).toMatchObject({
-      body: 'Código azul en sala 3',
+      body: 'Code blue in room 3',
       priority: 'URGENT',
-      author: { fullName: 'Persona SUP001', role: 'SUPERVISOR' },
+      author: { fullName: 'Person SUP001', role: 'SUPERVISOR' },
     });
   });
 
-  it('criterio 3: no puede unirse a un área ajena ni recibe sus mensajes', async () => {
+  it('criterion 3: cannot join another department or receive its messages', async () => {
     const client = await connect(ana);
-    await expect(join(client, uci)).resolves.toEqual({
+    await expect(join(client, icu)).resolves.toEqual({
       ok: false,
-      message: 'No tienes acceso a esta área',
+      message: 'You do not have access to this department',
     });
 
     const received = collectFor(client, 300);
-    await post(luis, uci, 'dato clínico de UCI');
+    await post(luis, icu, 'ICU clinical data');
 
     expect(await received).toEqual([]);
   });
 
-  it('rechaza un id de área mal formado sin consultar la base', async () => {
+  it('rejects a malformed department id without querying the database', async () => {
     const client = await connect(ana);
 
-    await expect(join(client, 'no-es-uuid')).resolves.toEqual({
+    await expect(join(client, 'not-a-uuid')).resolves.toEqual({
       ok: false,
-      message: 'Área inválida',
+      message: 'Invalid department',
     });
   });
 
-  it('al salir de la sala deja de recibir mensajes', async () => {
+  it('after leaving the room it stops receiving messages', async () => {
     const client = await connect(ana);
-    await join(client, emergencias);
-    await client.emitWithAck('department:leave', { departmentId: emergencias });
+    await join(client, emergency);
+    await client.emitWithAck('department:leave', { departmentId: emergency });
 
     const received = collectFor(client, 300);
-    await post(carla, emergencias, 'ya no deberías verlo');
+    await post(carla, emergency, 'you should no longer see this');
 
     expect(await received).toEqual([]);
   });

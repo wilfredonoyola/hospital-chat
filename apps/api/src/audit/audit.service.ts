@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { AuditLog } from './audit-log.entity';
 
-/** Quién hace la acción y desde dónde. */
+/** Who performs the action and from where. */
 export interface Actor {
   id: string;
   ip: string | null;
@@ -21,9 +21,9 @@ export class AuditService {
   constructor(@InjectRepository(AuditLog) private readonly logs: Repository<AuditLog>) {}
 
   /**
-   * Recibe el EntityManager de la transacción del cambio: la acción y su
-   * auditoría se confirman juntas o no se confirma ninguna. Nunca queda un
-   * cambio sin rastro, ni un rastro de un cambio que no ocurrió.
+   * Receives the EntityManager of the change's transaction: the action and its
+   * audit entry commit together or neither does. There is never a change
+   * without a trace, nor a trace of a change that did not happen.
    */
   async record(manager: EntityManager, actor: Actor, entry: AuditEntry): Promise<void> {
     await manager.save(

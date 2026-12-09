@@ -2,10 +2,10 @@ import { DataSource } from 'typeorm';
 import { BASE_TEST_DATABASE_URL, testDatabaseUrlForWorker } from './test-database';
 
 /**
- * Crea una base de pruebas por worker de Jest (hospital_chat_test_1, _2, …).
- * Así las e2e corren en paralelo sin pisarse: cada archivo vacía y llena solo
- * la base de su worker. Las migraciones las aplica cada app de prueba al
- * levantar, así que una base nueva queda lista sola.
+ * Creates one test database per Jest worker (hospital_chat_test_1, _2, …).
+ * This way e2e tests run in parallel without clashing: each file only empties
+ * and fills its worker's database. Each test app applies migrations on
+ * startup, so a new database gets ready on its own.
  */
 export default async function globalSetup(globalConfig: { maxWorkers: number }): Promise<void> {
   const maintenance = new URL(BASE_TEST_DATABASE_URL);
@@ -18,7 +18,7 @@ export default async function globalSetup(globalConfig: { maxWorkers: number }):
         name,
       ]);
       if (exists.length === 0) {
-        // El nombre sale de nuestra propia configuración, no de una entrada externa.
+        // The name comes from our own configuration, not from external input.
         await db.query(`CREATE DATABASE "${name}"`);
       }
     }

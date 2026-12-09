@@ -1,52 +1,52 @@
-# Cómo contribuir
+# How to contribute
 
-## Flujo
+## Flow
 
-1. Cada cambio nace de un issue.
-2. Rama desde `main` con el prefijo del tipo de cambio:
-   - `feat/` funcionalidad nueva (`feat/fase-1-auth`)
-   - `fix/` corrección
-   - `chore/` herramientas, dependencias, configuración
-   - `docs/` solo documentación
-   - `refactor/` cambio interno sin cambiar comportamiento
-3. Antes del código, un `SPEC.md` corto en la carpeta del módulo o en `docs/specs/` (Spec-Driven Development): qué se construye, qué queda fuera, criterios de aceptación.
-4. Si hay una decisión de arquitectura, un ADR en `docs/adr/` (copiar `0000-plantilla.md`).
-5. Las pruebas van en el mismo PR que el código que prueban. Un PR de funcionalidad sin pruebas no se integra (ver [Pruebas](#pruebas)).
-6. Pull Request hacia `main` con la plantilla completa, incluida la sección **Qué no hice y por qué**: decir qué se dejó fuera a propósito vale tanto como lo que se hizo. El CI debe pasar.
-7. Merge con **squash**: un commit por PR en `main`, con el título del PR.
+1. Every change starts from an issue.
+2. Branch from `main` with the change-type prefix:
+   - `feat/` new functionality (`feat/phase-1-auth`)
+   - `fix/` bug fix
+   - `chore/` tooling, dependencies, configuration
+   - `docs/` documentation only
+   - `refactor/` internal change without changing behavior
+3. Before the code, a short `SPEC.md` in the module folder or in `docs/specs/` (Spec-Driven Development): what gets built, what is left out, acceptance criteria.
+4. If there is an architecture decision, an ADR in `docs/adr/` (copy `0000-template.md`).
+5. Tests go in the same PR as the code they test. A feature PR without tests is not merged (see [Tests](#tests)).
+6. Pull Request to `main` with the full template, including the **What I did not do and why** section: stating what was left out on purpose is worth as much as what was done. CI must pass.
+7. Merge with **squash**: one commit per PR on `main`, with the PR title.
 
-`main` está protegida: no se hace push directo.
+`main` is protected: no direct pushes.
 
-## Pruebas
+## Tests
 
-| Tipo                    | Dónde                            | Qué cubre                                                                     |
-| ----------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
-| Unitarias               | `*.spec.ts` junto al código      | Reglas de negocio con dependencias falsas (sin base, sin red)                 |
-| Integración / e2e (API) | `apps/api/test/*.e2e-spec.ts`    | Endpoints contra Postgres real: guards, restricciones de la base, migraciones |
-| Componentes (web)       | `*.test.tsx` junto al componente | Comportamiento visible con Testing Library; API simulada con MSW              |
-| E2E (web)               | `apps/web/e2e`                   | Solo los flujos críticos, con Playwright                                      |
+| Type                    | Where                              | What it covers                                                              |
+| ----------------------- | ---------------------------------- | --------------------------------------------------------------------------- |
+| Unit                    | `*.spec.ts` next to the code       | Business rules with fake dependencies (no database, no network)             |
+| Integration / e2e (API) | `apps/api/test/*.e2e-spec.ts`      | Endpoints against a real Postgres: guards, database constraints, migrations |
+| Components (web)        | `*.test.tsx` next to the component | Visible behavior with Testing Library; mocked API with MSW                  |
+| E2E (web)               | `apps/web/e2e`                     | Only the critical flows, with Playwright                                    |
 
-No se prueban getters, DTOs sin lógica ni el propio framework. La hora y los servicios externos se inyectan para poder reemplazarlos en las pruebas. La estrategia completa, la cobertura mínima y el contrato API ↔ clientes están en el [ADR 0007](docs/adr/0007-estrategia-de-pruebas.md).
+We do not test getters, logic-free DTOs or the framework itself. Time and external services are injected so they can be replaced in tests. The full strategy, minimum coverage and the API ↔ clients contract are in [ADR 0007](docs/adr/0007-testing-strategy.md).
 
-En local se corren solo las pruebas relacionadas con el cambio; la suite completa la corre el CI:
+Locally, run only the tests related to the change; CI runs the full suite:
 
 ```bash
-npm test -w @hospital-chat/api -- --findRelatedTests <archivos> --maxWorkers=1
-npm run test:e2e -w @hospital-chat/api -- --maxWorkers=1 test/<archivo>.e2e-spec.ts
-npx vitest run <archivo> # en apps/web
+npm test -w @hospital-chat/api -- --findRelatedTests <files> --maxWorkers=1
+npm run test:e2e -w @hospital-chat/api -- --maxWorkers=1 test/<file>.e2e-spec.ts
+npx vitest run <file> # in apps/web
 ```
 
 ## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) en español:
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in English:
 
 ```
-feat(auth): login del personal con código y PIN
-fix(messages): no duplicar mensajes al reconectar el socket
-chore(ci): ejecutar pruebas en cada Pull Request
+feat(auth): staff login with code and PIN
+fix(messages): do not duplicate messages when the socket reconnects
+chore(ci): run tests on every Pull Request
 ```
 
-## Antes de abrir el PR
+## Before opening the PR
 
 ```bash
 npm run lint
